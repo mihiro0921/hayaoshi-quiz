@@ -25,7 +25,8 @@
   main{position:relative;max-width:560px;margin:0 auto;height:100vh;height:100dvh;
     display:flex;flex-direction:column;
     border-left:1px solid var(--line);border-right:1px solid var(--line)}
-  button{font:inherit;cursor:pointer}
+  button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  button:focus{outline:none}
   .hidden{display:none!important}
 
   /* ---------- タイトル ---------- */
@@ -38,9 +39,7 @@
       3px 3px 0 #ffd9c2}
   .wideBtn{display:block;width:min(420px,100%);padding:17px 0;font-size:20px;font-weight:700;
     color:#fff;background:var(--orange);border:none;border-radius:10px;margin-top:14px}
-  .wideBtn:hover{background:var(--orange-dark)}
   .wideBtn:active{transform:translateY(2px)}
-  #bestLine{margin:14px 0 0;color:var(--sub);font-size:12.5px;text-align:center}
   .muteRow{margin-top:12px}
   .muteRow button{min-height:38px;font-size:14px;padding:6px 16px;background:#fff;
     border:1px solid var(--line);border-radius:8px;color:var(--ink)}
@@ -70,9 +69,7 @@
   #gameScreen{flex:1;display:flex;flex-direction:column;min-height:0}
   .header{background:var(--orange);color:#fff;flex:none;
     padding:calc(8px + env(safe-area-inset-top,0px)) 12px 10px}
-  .headerRow{display:flex;align-items:center;justify-content:space-between;min-height:30px}
-  .headerRow .spacer{min-width:84px}
-  .headerRow .qnum{font-size:22px;font-weight:900;letter-spacing:.06em}
+  .headerRow{display:flex;align-items:center;justify-content:flex-end;min-height:30px}
   #quitBtn{min-width:84px;text-align:right;background:none;border:none;color:#fff;
     font-size:13px;padding:6px 0;opacity:.92}
   #players{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px}
@@ -93,31 +90,15 @@
   #qtext .rest{visibility:hidden}
   #atext{margin-top:14px;font-size:clamp(18px,5vw,22px);font-weight:700;color:var(--bad);
     line-height:1.6}
-  #status{min-height:30px;text-align:center;font-size:17px;font-weight:700;padding:4px 12px 0}
-  #status.good{color:var(--good)} #status.bad{color:var(--bad)}
-  #substatus{text-align:center;color:var(--sub);font-size:13.5px;min-height:20px;padding:0 12px}
   .bottomArea{flex:none;display:flex;flex-direction:column;align-items:center;
     justify-content:flex-end;padding:6px 16px 18px;min-height:252px}
-  #buzzPoints{font-size:15px;font-weight:700;color:var(--orange-dark);margin-top:2px;min-height:22px}
-  /* 入力枠 */
-  #slots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:16px;min-height:52px}
-  .slot{width:44px;height:52px;border:2px solid #ccc;border-radius:8px;background:#fafafa;
-    display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700}
-  .slot.current{border-color:var(--orange);background:#fff4ec}
-  .slot.filled{border-color:var(--orange);background:#fff;color:var(--ink)}
-  .slot.wrongChar{border-color:var(--bad);background:#fdecea;color:var(--bad)}
   /* 文字候補 */
   #candidates{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:min(440px,100%)}
   .cand{position:relative;height:84px;font-size:36px;font-weight:700;background:#fff;
     border:2px solid var(--orange);border-radius:12px;color:var(--ink);padding:0}
-  .cand:hover:not(:disabled){background:#fff4ec}
-  .cand:active:not(:disabled){background:#ffe3cf;transform:translateY(2px)}
+  .cand:active:not(:disabled){transform:translateY(2px)}
+  .cand:focus{background:#fff;outline:none}
   .cand:disabled{opacity:.5;cursor:default}
-  .cand .key{position:absolute;top:4px;left:8px;font-size:11px;color:#bbb;font-weight:400}
-  #timerWrap{width:min(440px,100%);height:7px;background:#eee;border-radius:4px;margin-bottom:14px;
-    overflow:hidden}
-  #timerBar{height:100%;width:100%;background:var(--orange);border-radius:4px}
-  #nextBtn{margin-top:6px}
 
   /* ---------- 結果 ---------- */
   #resultScreen{flex:1;display:flex;flex-direction:column;overflow-y:auto}
@@ -129,10 +110,8 @@
   th,td{border-bottom:1px solid var(--line);padding:12px 8px;text-align:center;font-size:16px}
   th{font-size:13px;color:var(--sub);border-bottom:2px solid var(--orange)}
   tr.me td{font-weight:700;background:#fff4ec}
-  #resultBest{text-align:center;color:var(--sub);font-size:14px;margin:16px 0 4px}
   .resultBtns{display:flex;flex-direction:column;align-items:center}
   #toTitleBtn{background:#fff;color:var(--orange-dark);border:2px solid var(--orange)}
-  #toTitleBtn:hover{background:#fff4ec}
 
   /* ---------- v2: 順番バッジ・残り誤答回数・回答待ち ---------- */
   .player{position:relative}
@@ -144,16 +123,6 @@
   .player .pscore small{font-size:12px;font-weight:700}
   .player .plife{font-size:11.5px;opacity:.95;white-space:nowrap;line-height:1.3}
   .bottomArea{min-height:246px;padding-bottom:14px}
-  #slots{margin-bottom:12px}
-  #waitMsg{text-align:center;color:var(--sub);font-size:14px;min-height:20px;margin-top:4px}
-  .buzzer.compact{width:190px;height:138px}
-  .buzzer.compact .base{height:76px;bottom:19px;
-    box-shadow:0 19px 0 #bfa06a,0 23px 14px rgba(0,0,0,.16)}
-  .buzzer.compact .top{left:28px;right:28px;bottom:47px;height:72px;
-    box-shadow:0 22px 0 var(--red-dark)}
-  .buzzer.compact:not(:disabled):active .top{transform:translateY(12px);
-    box-shadow:0 10px 0 var(--red-dark)}
-  #resultReason{text-align:center;color:var(--sub);font-size:14.5px;margin:0 0 14px}
   .modeBtns{display:flex;flex-direction:column;align-items:center;width:100%}
 
   /* ---------- 統合案: セーフエリア・中央表示・出題演出 ---------- */
@@ -172,10 +141,8 @@
   #qtext .buzzMarker{color:var(--orange-dark);font-weight:900;white-space:nowrap}
   #qtext .buzzMarker.me{color:var(--bad)}
   #qtext .buzzMarker small{font-size:11px;vertical-align:super;letter-spacing:0}
-  #atext .note{display:block;font-size:14px;font-weight:400;color:var(--sub);margin-top:6px;line-height:1.6}
   #answerArea{position:relative;flex:none;min-height:84px;display:flex;flex-direction:column;
     align-items:center;justify-content:center;padding:2px 16px 0}
-  #answerWho{font-size:14px;font-weight:700;color:var(--orange-dark);min-height:20px}
   #typedText{font-size:clamp(32px,9vw,44px);font-weight:900;letter-spacing:.08em;
     line-height:1.25;min-height:50px;text-align:center;word-break:break-all}
   #typedText .wrongChar{color:var(--bad)}
@@ -187,7 +154,6 @@
   @keyframes judgePop{0%{transform:translateY(-50%) scale(.4);opacity:0}
     60%{transform:translateY(-50%) scale(1.15);opacity:1}
     100%{transform:translateY(-50%) scale(1);opacity:1}}
-  #timerWrap{width:min(440px,92%);margin:6px 0 2px}
   #countdownNum{position:absolute;right:16px;top:0;min-width:38px;text-align:center;
     font-size:36px;font-weight:900;line-height:1;color:var(--orange-dark);z-index:2}
   #countdownNum.urgent{color:var(--bad)}
@@ -209,10 +175,8 @@
   .segBtn{padding:6px 14px;font-size:13px;font-weight:700;background:#fff;
     color:var(--orange-dark);border:none}
   .segBtn.active{background:var(--orange);color:#fff}
-  #resultStats{text-align:center;font-size:15px;margin:10px 0 2px;line-height:1.7}
   @media (max-width:400px){
     .player .face{width:40px;height:40px}
-    .slot{width:38px;height:46px;font-size:23px}
     .cand{height:76px;font-size:32px}
     .player .plife{font-size:10.5px}
   }
@@ -239,15 +203,13 @@
     </div>
     <div class="muteRow"><button id="muteBtn" aria-pressed="false">音：オン</button></div>
     <span class="credit">効果音：OtoLogic（CC BY 4.0）／On-Jin ～音人～　音源の二次配布・無断利用禁止</span>
-    <span class="version">v2.2.0</span>
+    <span class="version">v2.3.0</span>
   </section>
 
   <!-- ゲーム -->
   <section id="gameScreen" class="hidden">
     <div class="header">
       <div class="headerRow">
-        <span class="spacer" aria-hidden="true"></span>
-        <span class="qnum" id="qInfo">Q1</span>
         <button id="quitBtn">やめる</button>
       </div>
       <div id="players"></div>
@@ -257,19 +219,16 @@
       <div id="atext" class="hidden"></div>
     </div>
     <div id="answerArea">
-      <div id="answerWho"></div>
       <div id="countdownNum" class="hidden" aria-hidden="true"></div>
       <div id="typedText" aria-live="polite"></div>
       <div id="answerList" class="hidden" aria-live="polite"></div>
       <div id="judgeMark" class="hidden"></div>
-      <div id="timerWrap" class="hidden"><div id="timerBar"></div></div>
     </div>
     <div class="bottomArea">
       <div id="candidates" class="hidden"></div>
       <button class="buzzer small" id="buzzBtn" aria-label="早押し">
         <span class="base"></span><span class="top"></span>
       </button>
-      <button class="wideBtn hidden" id="nextBtn">次の問題へ</button>
     </div>
   </section>
 
@@ -428,9 +387,9 @@ var QUESTIONS = [
 
 /* CPUの性格: ジャンル適性(0〜1)、反応の速さ、入力速度(ms/文字) */
 var CPU_PROFILES = [
-  {name:"CPU A", speed:0.85, inputMs:620, skill:{"歴史":0.85,"地理":0.8,"一般":0.65,"科学":0.5,"スポーツ":0.55,"言葉":0.6}},
-  {name:"CPU B", speed:0.7,  inputMs:540, skill:{"科学":0.85,"スポーツ":0.85,"一般":0.6,"地理":0.55,"歴史":0.5,"言葉":0.5}},
-  {name:"CPU C", speed:0.55, inputMs:720, skill:{"言葉":0.9,"一般":0.8,"歴史":0.65,"地理":0.6,"科学":0.6,"スポーツ":0.45}}
+  {name:"たろう", speed:0.85, inputMs:620, skill:{"歴史":0.85,"地理":0.8,"一般":0.65,"科学":0.5,"スポーツ":0.55,"言葉":0.6}},
+  {name:"はなこ", speed:0.7,  inputMs:540, skill:{"科学":0.85,"スポーツ":0.85,"一般":0.6,"地理":0.55,"歴史":0.5,"言葉":0.5}},
+  {name:"じろう", speed:0.55, inputMs:720, skill:{"言葉":0.9,"一般":0.8,"歴史":0.65,"地理":0.6,"科学":0.6,"スポーツ":0.45}}
 ];
 var WIN_PT_4 = 80, WIN_PT_2 = 50, MAX_WRONG = 5, CHAR_SEC = 3, GRACE_MS = 5000;
 function winPt(){ return mode === 2 ? WIN_PT_2 : WIN_PT_4; }
@@ -746,7 +705,7 @@ function renderPlayers(){
     if(cur && cur.current===i && (phase==="answering"||phase==="transition")) cls += " buzzing";
     else if(orderPos>=0 && cur && !cur.answered[i]) cls += " waiting";
     if(cur && cur.suddenDeath && sdPlayers && sdPlayers.indexOf(i)<0) cls += " notEligible";
-    var face = p.disqualified ? "×" : (i===0 ? "あ" : p.name.slice(-1));
+    var face = p.disqualified ? "×" : p.name.charAt(0);
     var badge = orderPos>=0 ? '<span class="badge">'+(orderPos+1)+'</span>' : "";
     return '<div class="'+cls+'">'+badge+'<div class="face">'+face+'</div>'+
       '<div class="pname">'+p.name+'</div>'+
@@ -772,7 +731,7 @@ function startMatch(m){
     [CPU_PROFILES[Math.floor(Math.random()*CPU_PROFILES.length)]];
   players = [{name:"あなた",score:0,correct:0,wrong:0,disqualified:false,profile:null,buzzFractions:[]}].concat(
     profiles.map(function(c){
-      return {name:(m===4?c.name:"CPU"),score:0,correct:0,wrong:0,disqualified:false,profile:c,buzzFractions:[]};
+      return {name:c.name,score:0,correct:0,wrong:0,disqualified:false,profile:c,buzzFractions:[]};
     }));
   deck = shuffle(QUESTIONS.slice());
   deckPos = 0; lastQKey = null; qNum = 0;
@@ -805,7 +764,6 @@ function nextQuestion(sudden){
   cur = {
     id: ++questionSeq, genre:q[0], text:q[1], answer:q[2], reading:q[3], input:q[4],
     point:(typeof q[5] === "number" ? q[5] : Math.floor(q[1].length*0.6)),
-    note:q[6] || "",
     shown:0, graceLeft:GRACE_MS, order:[], answered:{}, correctCount:0, bestPrefix:0,
     current:-1, typed:"", cands:[], finished:false, ending:false, flashIndex:-1,
     buzzPos:{},
@@ -816,15 +774,12 @@ function nextQuestion(sudden){
     timerToken:0, lastCountdown:0, transientWrong:null, answerShown:false
   };
   makeCpuPlans();
-  $("qInfo").textContent = sudden ? "サドンデス" : "Q"+qNum;
   $("atext").classList.add("hidden");
   $("atext").innerHTML = "";
   $("candidates").innerHTML = "";
   $("candidates").classList.add("hidden");
   $("countdownNum").classList.add("hidden");
-  $("nextBtn").classList.add("hidden");
   hideJudgeMark();
-  $("answerWho").textContent = "";
   renderAnswerArea();
   phase = "intro";
   renderQuestion();
@@ -992,13 +947,8 @@ function updateBottom(){
   var showCands = (phase === "answering" && cur.current === 0);
   $("candidates").classList.toggle("hidden", !showCands);
   if(!showCands) $("candidates").innerHTML = "";
-  var showTimer = (phase === "answering" && cur.current === 0);
-  $("timerWrap").classList.toggle("hidden", !showTimer);
-  if(!showTimer) $("countdownNum").classList.add("hidden");
-  var buzzBtn = $("buzzBtn");
-  buzzBtn.classList.toggle("hidden", !can);
-  buzzBtn.classList.remove("compact");
-  if(phase !== "done") $("nextBtn").classList.add("hidden");
+  if(!(phase === "answering" && cur.current === 0)) $("countdownNum").classList.add("hidden");
+  $("buzzBtn").classList.toggle("hidden", !can);
   updateBuzzInfo();
 }
 
@@ -1126,7 +1076,7 @@ function answerRowsHtml(){
 }
 function renderAnswerArea(){
   if(!cur) return;
-  var typedEl = $("typedText"), listEl = $("answerList"), whoEl = $("answerWho");
+  var typedEl = $("typedText"), listEl = $("answerList");
   var finished = cur.finished || phase === "done";
   var listMode = cur.order.length > 0 &&
     (finished || (mode === 4 && canSeeOthers() && cur.current !== 0));
@@ -1135,7 +1085,6 @@ function renderAnswerArea(){
     typedEl.classList.add("hidden");
     listEl.innerHTML = answerRowsHtml();
     listEl.classList.remove("hidden");
-    whoEl.textContent = "";
     return;
   }
   listEl.innerHTML = "";
@@ -1150,13 +1099,8 @@ function renderAnswerArea(){
     }
     if(phase === "answering") html += '<span class="typeCursor">▌</span>';
     typedEl.innerHTML = html;
-    whoEl.textContent = players[i].name;
-  } else if(i >= 0){
-    typedEl.innerHTML = "";
-    whoEl.textContent = players[i].name;
   } else {
     typedEl.innerHTML = "";
-    whoEl.textContent = "";
   }
 }
 function renderTyped(){ renderAnswerArea(); }
@@ -1177,34 +1121,27 @@ function showCandidates(){
   var box = $("candidates");
   box.classList.remove("hidden");
   box.innerHTML = cands.map(function(c,i){
-    return '<button class="cand" data-i="'+i+'"><span class="key">'+(i+1)+'</span>'+esc(c)+'</button>';
+    return '<button class="cand" data-i="'+i+'">'+esc(c)+'</button>';
   }).join("");
   Array.prototype.forEach.call(box.querySelectorAll(".cand"), function(btn){
-    btn.addEventListener("click", function(){ playerPick(parseInt(btn.dataset.i,10)); });
+    btn.addEventListener("click", function(){ btn.blur(); playerPick(parseInt(btn.dataset.i,10)); });
   });
 }
 
 /* 1文字ごとに3秒。候補表示・文字入力のたびにリセットし、
-   自分の回答時だけ回答欄右上に3→2→1とゲージを表示し、切り替わりでピッと鳴らす。他プレイヤー時は表示も音もなし */
+   自分の回答時だけ回答欄右上に3→2→1を表示する。他プレイヤー時は表示も音もなし */
 function startCharTimer(i){
   if(!cur || phase !== "answering" || cur.current !== i) return;
   cur.timerToken++;
   var token = cur.timerToken, qid = cur.id;
   cur.lastCountdown = 0;
-  /* カウントダウン数字・ゲージ・音は自分の回答時だけ。他プレイヤー時は出さない */
-  if(i === 0){
-    $("timerWrap").classList.remove("hidden");
-    $("timerBar").style.width = "100%";
-  } else {
-    $("timerWrap").classList.add("hidden");
-    $("countdownNum").classList.add("hidden");
-  }
+  /* カウントダウン数字は自分の回答時だけ。他プレイヤー時は出さない */
+  if(i !== 0) $("countdownNum").classList.add("hidden");
   var start = Date.now();
   (function tick(){
     if(!cur || cur.id !== qid || cur.timerToken !== token ||
        phase !== "answering" || cur.current !== i) return;
     var left = CHAR_SEC*1000 - (Date.now()-start);
-    if(i === 0) $("timerBar").style.width = Math.max(0, left/(CHAR_SEC*1000)*100)+"%";
     if(left <= 0){
       $("countdownNum").classList.add("hidden");
       completeAnswer(i, false, {timeout:true});
@@ -1230,6 +1167,7 @@ function disableCandidates(){
 
 function playerPick(idx){
   if(phase !== "answering" || cur.current !== 0) return;
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   var ch = cur.cands[idx];
   var expected = cur.input[cur.typed.length];
   if(ch !== expected){
@@ -1307,7 +1245,6 @@ function completeAnswer(i, isCorrect, info){
   else hideJudgeMark();
   renderAnswerArea();
   disableCandidates();
-  $("timerWrap").classList.add("hidden");
   $("countdownNum").classList.add("hidden");
   var matchEnd = null;
 
@@ -1418,34 +1355,22 @@ function endQuestion(msg, cls){
   $("countdownNum").classList.add("hidden");
   revealAnswer();
   renderAnswerArea();
-  var sub = cur.results.join(" ／ ");
-  var btn = $("nextBtn");
   if(cur.suddenDeath){
     pending = {type:"suddenNext"};
-    btn.textContent = "次のサドンデスへ";
-    sub = "次のサドンデス問題へ進みます";
   } else {
     var outcome = matchOutcome(players);
     if(outcome.type === "champion"){
       pending = {type:"finish", champion:outcome.index,
         reason:winPt()+"ptに到達しました"};
-      btn.textContent = "結果を見る";
-      sub = players[outcome.index].name+" が"+winPt()+"ptに到達しました";
     } else if(outcome.type === "sudden"){
       pending = {type:"suddenStart", indices:outcome.indices};
-      btn.textContent = "サドンデスへ";
-      msg = "同点です。サドンデスを行います";
-      cls = "";
-      sub = outcome.indices.map(function(i){ return players[i].name; }).join(" vs ");
     } else {
       pending = {type:"next"};
-      btn.textContent = "次の問題へ";
     }
   }
   renderPlayers();
   updateBottom();
   renderAnswerArea();
-  btn.classList.remove("hidden");
   var qid = cur.id;
   later(function(){
     if(cur && cur.id === qid && phase === "done" && !matchOver) advance();
@@ -1519,7 +1444,6 @@ $("rematchBtn").addEventListener("click", function(){ startMatch(mode); });
 $("toTitleBtn").addEventListener("click", toTitle);
 $("quitBtn").addEventListener("click", toTitle);
 $("buzzBtn").addEventListener("click", function(){ buzz(0); });
-$("nextBtn").addEventListener("click", advance);
 function setSpeed(fast){
   speedFast = !!fast;
   $("speedStdBtn").classList.toggle("active", !speedFast);
@@ -1529,9 +1453,6 @@ function setSpeed(fast){
 }
 $("speedStdBtn").addEventListener("click", function(){ setSpeed(false); });
 $("speedFastBtn").addEventListener("click", function(){ setSpeed(true); });
-$("qarea").addEventListener("click", function(){
-  if(phase === "done") advance();
-});
 $("muteBtn").addEventListener("click", function(){
   muted = !muted;
   if(muted) stopTimerSE();
@@ -1543,8 +1464,7 @@ document.addEventListener("keydown", function(e){
   if(e.repeat) return;
   if(e.code === "Space" || e.code === "Enter"){
     e.preventDefault();
-    if(phase === "done") advance();
-    else buzz(0);
+    if(phase !== "done") buzz(0);
   } else if(phase === "answering" && cur && cur.current === 0){
     var n = parseInt(e.key, 10);
     if(n >= 1 && n <= 4) playerPick(n-1);
