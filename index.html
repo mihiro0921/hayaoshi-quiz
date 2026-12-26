@@ -66,7 +66,8 @@
   .buzzer.small:not(:disabled):active .top{transform:translateY(9px);box-shadow:0 8px 0 var(--red-dark)}
 
   /* ---------- ゲーム ---------- */
-  #gameScreen{flex:1;display:flex;flex-direction:column;min-height:0}
+  #gameScreen{flex:1;display:flex;flex-direction:column;min-height:0;
+    overflow:hidden;touch-action:none;overscroll-behavior:none}
   .header{background:var(--orange);color:#fff;flex:none;
     padding:calc(8px + env(safe-area-inset-top,0px)) 12px 10px}
   .headerRow{display:flex;align-items:center;justify-content:flex-end;min-height:30px}
@@ -84,8 +85,10 @@
   .player.buzzing .face{border-color:#fff;background:#fff;color:var(--red)}
   .player.out{opacity:.45}
   .player.out .face{background:#e8e8e8;color:#999}
-  .qarea{flex:1;min-height:0;overflow-y:auto;padding:14px 20px 4px}
-  #qtext{font-size:clamp(20px,5.6vw,25px);line-height:1.85;white-space:pre-wrap;word-break:break-all}
+  #graceBarWrap{flex:none;height:6px;background:#f3e2d3}
+  #graceBar{height:100%;width:100%;background:var(--red)}
+  .qarea{flex:1;min-height:0;overflow:hidden;padding:14px 20px 4px}
+  #qtext{font-size:clamp(18px,min(5.6vw,3.4vh),25px);line-height:1.7;white-space:pre-wrap;word-break:break-all}
   #qtext .qmark{color:var(--orange-dark);font-weight:900}
   #qtext .rest{visibility:hidden}
   #atext{margin-top:14px;font-size:clamp(18px,5vw,22px);font-weight:700;color:var(--bad);
@@ -115,9 +118,20 @@
 
   /* ---------- v2: 順番バッジ・残り誤答回数・回答待ち ---------- */
   .player{position:relative}
-  .player .badge{position:absolute;top:-4px;right:2px;width:22px;height:22px;z-index:1;
+  .player .faceWrap{position:relative;width:46px;height:46px;margin:0 auto}
+  .player .faceWrap .face{width:100%;height:100%;margin:0}
+  .player .badge{position:absolute;top:-5px;right:-7px;width:22px;height:22px;z-index:2;
     border-radius:50%;background:#fff;color:var(--red);border:2px solid var(--red);
     font-size:14px;font-weight:900;display:flex;align-items:center;justify-content:center}
+  .player .orderBadge{position:absolute;top:-7px;right:-15px;min-width:33px;height:20px;
+    padding:0 5px;z-index:2;border-radius:999px;background:#fff;color:var(--red);
+    border:2px solid var(--red);font-size:11px;font-weight:900;line-height:1;
+    display:flex;align-items:center;justify-content:center}
+  .player .resultMark{position:absolute;right:-8px;bottom:-6px;width:24px;height:24px;z-index:2;
+    border-radius:50%;background:#fff;border:2px solid currentColor;font-size:17px;
+    font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center}
+  .player .resultMark.good{color:var(--good)}
+  .player .resultMark.bad{color:var(--bad)}
   .player.waiting{background:rgba(255,255,255,.14)}
   .player.notEligible{opacity:.45}
   .player .pscore small{font-size:12px;font-weight:700}
@@ -147,20 +161,19 @@
     line-height:1.25;min-height:50px;text-align:center;word-break:break-all}
   #typedText .wrongChar{color:var(--bad)}
   #typedText .typeCursor{color:var(--orange);animation:cursorBlink .9s steps(1) infinite}
-  #judgeMark{position:absolute;right:14px;top:50%;transform:translateY(-50%);
-    font-size:76px;font-weight:900;line-height:1;pointer-events:none;
-    animation:judgePop .35s ease-out}
+  #judgeMark{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);
+    font-size:clamp(160px,48vw,240px);font-weight:900;line-height:1;pointer-events:none;
+    z-index:6;animation:judgePop .35s ease-out}
   #judgeMark.good{color:var(--good)} #judgeMark.bad{color:var(--bad)}
-  @keyframes judgePop{0%{transform:translateY(-50%) scale(.4);opacity:0}
-    60%{transform:translateY(-50%) scale(1.15);opacity:1}
-    100%{transform:translateY(-50%) scale(1);opacity:1}}
+  @keyframes judgePop{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}
+    60%{transform:translate(-50%,-50%) scale(1.15);opacity:1}
+    100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
   #countdownNum{position:absolute;right:16px;top:0;min-width:38px;text-align:center;
     font-size:36px;font-weight:900;line-height:1;color:var(--orange-dark);z-index:2}
   #countdownNum.urgent{color:var(--bad)}
   #answerList{display:flex;flex-direction:column;gap:3px;align-items:center;
     justify-content:center;min-height:50px}
-  .ansRow{font-size:clamp(20px,5.5vw,26px);font-weight:700;line-height:1.35;white-space:nowrap}
-  .ansRow .ansName{color:var(--orange-dark);font-size:.72em;margin-right:10px}
+  .ansRow{font-size:clamp(20px,5.5vw,26px);font-weight:700;line-height:1.35;white-space:nowrap;min-height:1.35em}
   .ansRow .ansMark{margin-left:8px;font-weight:900}
   .ansRow .ansMark.good{color:var(--good)}
   .ansRow .ansMark.bad{color:var(--bad)}
@@ -170,13 +183,8 @@
     pointer-events:none;text-align:center;padding:20px}
   #qIntroSub{font-size:22px;font-weight:900;color:var(--bad);letter-spacing:.3em;min-height:30px}
   #qIntroMain{font-size:clamp(52px,16vw,76px);font-weight:900;color:var(--orange);line-height:1.2}
-  .settingRow{display:flex;align-items:center;gap:10px;margin-top:20px;font-size:13px;color:var(--sub)}
-  .seg{display:flex;border:2px solid var(--orange);border-radius:10px;overflow:hidden}
-  .segBtn{padding:6px 14px;font-size:13px;font-weight:700;background:#fff;
-    color:var(--orange-dark);border:none}
-  .segBtn.active{background:var(--orange);color:#fff}
   @media (max-width:400px){
-    .player .face{width:40px;height:40px}
+    .player .faceWrap{width:40px;height:40px}
     .cand{height:76px;font-size:32px}
     .player .plife{font-size:10.5px}
   }
@@ -194,16 +202,9 @@
       <button class="wideBtn" id="start4Btn">4人対戦</button>
       <button class="wideBtn" id="start2Btn">1対1対戦</button>
     </div>
-    <div class="settingRow">
-      <span>表示速度</span>
-      <div class="seg">
-        <button class="segBtn active" id="speedStdBtn" aria-pressed="true">標準</button>
-        <button class="segBtn" id="speedFastBtn" aria-pressed="false">速い</button>
-      </div>
-    </div>
     <div class="muteRow"><button id="muteBtn" aria-pressed="false">音：オン</button></div>
     <span class="credit">効果音：OtoLogic（CC BY 4.0）／On-Jin ～音人～　音源の二次配布・無断利用禁止</span>
-    <span class="version">v2.3.0</span>
+    <span class="version">v2.4.0</span>
   </section>
 
   <!-- ゲーム -->
@@ -214,6 +215,7 @@
       </div>
       <div id="players"></div>
     </div>
+    <div id="graceBarWrap" aria-hidden="true"><div id="graceBar"></div></div>
     <div class="qarea" id="qarea">
       <div id="qtext"></div>
       <div id="atext" class="hidden"></div>
@@ -393,13 +395,14 @@ var CPU_PROFILES = [
 ];
 var WIN_PT_4 = 80, WIN_PT_2 = 50, MAX_WRONG = 5, CHAR_SEC = 3, GRACE_MS = 5000;
 function winPt(){ return mode === 2 ? WIN_PT_2 : WIN_PT_4; }
-var speedFast = false;
-function charMs(){ return speedFast ? 125 : 250; }
+/* 問題文の表示速度は固定（約5文字/秒）で、プレイヤーは変更できない */
+function charMs(){ return 200; }
 
 var $ = function(id){ return document.getElementById(id); };
 var mode = 4, players = [], deck = [], deckPos = 0, lastQKey = null;
 var qNum = 0, questionSeq = 0, cur = null, phase = "idle", timers = [], muted = false;
 var sdPlayers = null, sdLosersAll = [], pending = null, matchOver = false;
+var displayOrder = [];
 var audioCtx = null;
 
 function later(fn, ms){ var t = setTimeout(fn, ms); timers.push(t); return t; }
@@ -694,10 +697,31 @@ function noEligibleUnanswered(){
   });
 }
 
+/* アイコン並び（両モード共通）: 回答者は押した順に左から、非回答者はpt順
+   （4人対戦は同ptなら残機数が多い方、それも同じなら直前の並び）でその右に
+   並べる。回答者がいない普段は全員をpt順に並べる。 */
+function orderedPlayerIndices(){
+  var indices = players.map(function(p,i){ return i; });
+  var prev = {};
+  displayOrder.forEach(function(idx,pos){ prev[idx] = pos; });
+  function byScore(a,b){
+    return players[b].score - players[a].score ||
+      (mode === 4 ? remainingWrong(players[b]) - remainingWrong(players[a]) : 0) ||
+      ((a in prev ? prev[a] : a) - (b in prev ? prev[b] : b));
+  }
+  var answerers = cur ? cur.order.slice() : [];
+  var others = indices.filter(function(i){ return answerers.indexOf(i) < 0; });
+  others.sort(byScore);
+  var result = answerers.concat(others);
+  displayOrder = result.slice();
+  return result;
+}
+var ORDER_LABELS = ["1st","2nd","3rd","4th"];
 function renderPlayers(){
   var box = $("players");
   box.style.gridTemplateColumns = "repeat("+players.length+",1fr)";
-  box.innerHTML = players.map(function(p,i){
+  box.innerHTML = orderedPlayerIndices().map(function(i){
+    var p = players[i];
     var orderPos = cur ? cur.order.indexOf(i) : -1;
     var cls = "player" + (i===0?" me":"");
     if(p.disqualified) cls += " out";
@@ -706,10 +730,21 @@ function renderPlayers(){
     else if(orderPos>=0 && cur && !cur.answered[i]) cls += " waiting";
     if(cur && cur.suddenDeath && sdPlayers && sdPlayers.indexOf(i)<0) cls += " notEligible";
     var face = p.disqualified ? "×" : p.name.charAt(0);
-    var badge = orderPos>=0 ? '<span class="badge">'+(orderPos+1)+'</span>' : "";
-    return '<div class="'+cls+'">'+badge+'<div class="face">'+face+'</div>'+
+    var badge = "";
+    if(orderPos >= 0){
+      badge = '<span class="orderBadge">'+ORDER_LABELS[orderPos]+'</span>';
+    }
+    var mark = "";
+    if(cur && cur.answered[i]){
+      var ok = cur.answered[i] === "correct";
+      mark = '<span class="resultMark '+(ok?"good":"bad")+'">'+(ok?"○":"×")+'</span>';
+    }
+    var life = (mode === 4)
+      ? '<div class="plife">残り'+remainingWrong(p)+'</div>' : "";
+    return '<div class="'+cls+'"><div class="faceWrap"><div class="face">'+face+'</div>'+
+      badge+mark+'</div>'+
       '<div class="pname">'+p.name+'</div>'+
-      '<div class="pscore">'+p.score+'</div></div>';
+      '<div class="pscore">'+p.score+'</div>'+life+'</div>';
   }).join("");
 }
 /* 状態説明・ptの説明は表示しない */
@@ -733,6 +768,7 @@ function startMatch(m){
     profiles.map(function(c){
       return {name:c.name,score:0,correct:0,wrong:0,disqualified:false,profile:c,buzzFractions:[]};
     }));
+  displayOrder = players.map(function(p,i){ return i; });
   deck = shuffle(QUESTIONS.slice());
   deckPos = 0; lastQKey = null; qNum = 0;
   show("gameScreen");
@@ -781,6 +817,7 @@ function nextQuestion(sudden){
   $("countdownNum").classList.add("hidden");
   hideJudgeMark();
   renderAnswerArea();
+  updateGraceBar();
   phase = "intro";
   renderQuestion();
   renderPlayers();
@@ -826,10 +863,25 @@ function makeCpuPlans(){
   });
 }
 
+/* あなたの画面に表示する問題文の文字数。
+   4人対戦: 未押下なら全体の進行（cur.shown）に追随し、押したら押下位置で
+   止まり、回答が終わったら正答・誤答とも全文を表示する。
+   1対1は従来どおり全体の進行そのまま。 */
+function displayShown(){
+  if(!cur) return 0;
+  if(mode !== 4) return cur.shown;
+  if(cur.answered[0]) return cur.text.length;
+  if(cur.order.indexOf(0) >= 0) return cur.buzzPos[0];
+  return cur.shown;
+}
 function renderQuestion(){
-  var shown = cur.text.slice(0, cur.shown), rest = cur.text.slice(cur.shown);
-  var cursor = (phase === "reveal")
-    ? '<span class="cursor">▌</span>' : "";
+  if(!cur || cur.finished || cur.ending) return;
+  var n = displayShown();
+  var shown = cur.text.slice(0, n), rest = cur.text.slice(n);
+  var following = n < cur.text.length &&
+    (mode === 4 ? (!cur.answered[0] && cur.order.indexOf(0) < 0)
+                : phase === "reveal");
+  var cursor = following ? '<span class="cursor">▌</span>' : "";
   $("qtext").innerHTML = '<span class="qmark">Q.</span> ' + esc(shown) + cursor +
     '<span class="rest">' + esc(rest) + '</span>';
 }
@@ -889,10 +941,15 @@ function resumeReveal(msg){
 
 function revealTick(qid){
   if(!cur || cur.id !== qid){ return; }
-  if(phase !== "reveal" || cur.finished){ cur.revealLoop = false; return; }
+  /* 4人対戦では、誰かが回答中・回答待ちでも未押下のプレイヤー向けに
+     問題文の進行を止めない。1対1は従来どおり回答中は止まる。 */
+  var advancing = (phase === "reveal") ||
+    (mode === 4 && (phase === "answering" || phase === "transition"));
+  if(!advancing || cur.finished || cur.ending){ cur.revealLoop = false; return; }
   if(cur.shown < cur.text.length){
     cur.shown++;
-    sndTick();
+    /* ティック音は、自分の画面で文字が進んでいる時だけ鳴らす */
+    if(mode !== 4 || (!cur.answered[0] && cur.order.indexOf(0) < 0)) sndTick();
     renderQuestion();
     updateBuzzInfo();
     if(cur.shown >= cur.text.length){
@@ -909,26 +966,40 @@ function revealTick(qid){
 }
 /* 問題文が最後まで表示されたら5秒後に回答受付を終了する。
    回答中でも5秒は進み、受付終了後は新たに押せない */
+/* 5秒バー: 問題文の表示中は端から端まで。全体の進行が全文に達したら
+   5秒かけて右端が左へ移動し、0で左端に到達する。SEも数字も出さない。 */
+function updateGraceBar(){
+  var bar = $("graceBar");
+  if(!bar) return;
+  var pct = 100;
+  if(cur && cur.receptionStarted)
+    pct = clamp(cur.graceLeft / GRACE_MS * 100, 0, 100);
+  bar.style.width = pct + "%";
+}
 function maybeStartReception(){
   if(!cur || cur.finished || cur.receptionStarted) return;
   if(cur.shown < cur.text.length) return;
   cur.receptionStarted = true;
   cur.graceLeft = GRACE_MS;
+  updateGraceBar();
   var qid = cur.id;
   var tick = function(){
     if(!cur || cur.id !== qid || cur.finished || cur.buzzClosed) return;
-    cur.graceLeft -= 100;
+    cur.graceLeft -= 50;
     if(cur.graceLeft <= 0){ closeReception(); return; }
+    updateGraceBar();
     updateBuzzInfo();
-    later(tick, 100);
+    later(tick, 50);
   };
-  later(tick, 100);
+  later(tick, 50);
 }
 function closeReception(){
   if(!cur || cur.finished || cur.buzzClosed) return;
   cur.buzzClosed = true;
   cur.graceLeft = 0;
+  updateGraceBar();
   maybeShowAnswer();
+  renderAnswerArea();
   if(phase === "reveal"){
     endQuestion(cur.correctCount ? "回答受付が終了しました" : "時間切れです",
       cur.correctCount ? "good" : "bad");
@@ -938,7 +1009,6 @@ function closeReception(){
   renderAnswerArea();
   updateBottom();
 }
-
 function updateBuzzInfo(){}
 
 function updateBottom(){
@@ -973,7 +1043,9 @@ function scheduleCpuReveal(){
     later(function(){
       plan.revealTimer = false;
       if(!cur || cur.id !== qid || !plan.willBuzz || !playerCanBuzz(i)) return;
-      if(phase === "reveal" || cur.shown >= plan.targetChars - 2) buzz(i);
+      /* 4人対戦では未押下のCPUも問題文の続きを見ているので、
+         回答中の人がいても目標位置で押して回答待ちに入る */
+      if(mode === 4 || phase === "reveal" || cur.shown >= plan.targetChars - 2) buzz(i);
       else scheduleQueueJoin(i);
     }, delay);
   });
@@ -1010,6 +1082,7 @@ function buzz(i){
     startAnswer(i);
   } else {
     maybeShowAnswer();
+    renderQuestion();
     renderAnswerArea();
     updateBottom();
     renderPlayers();
@@ -1042,7 +1115,7 @@ function startAnswer(i){
   }
   renderAnswerArea();
   updateBottom();
-  scheduleQueueJoins();
+  if(mode === 4) scheduleCpuReveal(); else scheduleQueueJoins();
   maybeStartReception();
   if(i === 0) startTimerSE(); else stopTimerSE();
   startCharTimer(i);
@@ -1070,8 +1143,7 @@ function answerRowsHtml(){
       text = cur.typed;
       suffix = '<span class="typeCursor">▌</span>';
     }
-    return '<div class="ansRow"><span class="ansName">'+(idx+1)+'. '+
-      esc(players[i].name)+'</span>'+esc(text)+mark+suffix+'</div>';
+    return '<div class="ansRow">'+esc(text)+mark+suffix+'</div>';
   }).join("");
 }
 function renderAnswerArea(){
@@ -1241,8 +1313,10 @@ function completeAnswer(i, isCorrect, info){
     result: isCorrect ? "correct" : "wrong",
     timeout: !!info.timeout
   };
-  if(i === 0 || mode === 2 || canSeeOthers()) showJudgeMark(isCorrect);
+  /* 中央の大きな○×は自分の回答の時だけ。CPUの正誤はアイコンの○×で示す */
+  if(i === 0) showJudgeMark(isCorrect);
   else hideJudgeMark();
+  renderQuestion();
   renderAnswerArea();
   disableCandidates();
   $("countdownNum").classList.add("hidden");
@@ -1444,15 +1518,9 @@ $("rematchBtn").addEventListener("click", function(){ startMatch(mode); });
 $("toTitleBtn").addEventListener("click", toTitle);
 $("quitBtn").addEventListener("click", toTitle);
 $("buzzBtn").addEventListener("click", function(){ buzz(0); });
-function setSpeed(fast){
-  speedFast = !!fast;
-  $("speedStdBtn").classList.toggle("active", !speedFast);
-  $("speedFastBtn").classList.toggle("active", speedFast);
-  $("speedStdBtn").setAttribute("aria-pressed", speedFast ? "false" : "true");
-  $("speedFastBtn").setAttribute("aria-pressed", speedFast ? "true" : "false");
-}
-$("speedStdBtn").addEventListener("click", function(){ setSpeed(false); });
-$("speedFastBtn").addEventListener("click", function(){ setSpeed(true); });
+/* 対戦画面では上下スワイプでスクロール／引っ張られないようにする */
+$("gameScreen").addEventListener("touchmove", function(e){ e.preventDefault(); },
+  {passive:false});
 $("muteBtn").addEventListener("click", function(){
   muted = !muted;
   if(muted) stopTimerSE();
