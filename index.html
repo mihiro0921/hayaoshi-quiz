@@ -70,7 +70,7 @@
   .header{background:var(--orange);color:#fff;flex:none;
     padding:calc(8px + env(safe-area-inset-top,0px)) 12px 10px}
   .headerRow{display:flex;align-items:center;justify-content:space-between;min-height:30px}
-  .headerRow .genre{font-size:13px;opacity:.92;min-width:84px}
+  .headerRow .spacer{min-width:84px}
   .headerRow .qnum{font-size:22px;font-weight:900;letter-spacing:.06em}
   #quitBtn{min-width:84px;text-align:right;background:none;border:none;color:#fff;
     font-size:13px;padding:6px 0;opacity:.92}
@@ -203,7 +203,6 @@
     pointer-events:none;text-align:center;padding:20px}
   #qIntroSub{font-size:22px;font-weight:900;color:var(--bad);letter-spacing:.3em;min-height:30px}
   #qIntroMain{font-size:clamp(52px,16vw,76px);font-weight:900;color:var(--orange);line-height:1.2}
-  #qIntroGenre{font-size:17px;color:var(--sub);margin-top:6px}
   .settingRow{display:flex;align-items:center;gap:10px;margin-top:20px;font-size:13px;color:var(--sub)}
   .seg{display:flex;border:2px solid var(--orange);border-radius:10px;overflow:hidden}
   .segBtn{padding:6px 14px;font-size:13px;font-weight:700;background:#fff;
@@ -240,14 +239,14 @@
     </div>
     <p id="bestLine"></p>
     <div class="muteRow"><button id="muteBtn" aria-pressed="false">音：オン</button></div>
-    <span class="version">v2.1.0</span>
+    <span class="version">v2.1.1</span>
   </section>
 
   <!-- ゲーム -->
   <section id="gameScreen" class="hidden">
     <div class="header">
       <div class="headerRow">
-        <span class="genre" id="genreInfo"></span>
+        <span class="spacer" aria-hidden="true"></span>
         <span class="qnum" id="qInfo">Q1</span>
         <button id="quitBtn">やめる</button>
       </div>
@@ -300,7 +299,6 @@
   <div id="qIntro" class="hidden">
     <div id="qIntroSub"></div>
     <div id="qIntroMain"></div>
-    <div id="qIntroGenre"></div>
   </div>
 </main>
 
@@ -508,11 +506,26 @@ function rankPlayers(champion, sdLosers){
 }
 
 /* 音 */
-function beep(freq, dur, type, delay, gain){
-  if(muted) return;
+function ensureAudio(unlock){
+  if(muted) return audioCtx;
   try{
     if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
     if(audioCtx.state === "suspended") audioCtx.resume();
+    if(unlock){
+      /* 無音バッファをユーザー操作中に再生してiOS等で音声を解錠する */
+      var buf = audioCtx.createBuffer(1, 1, 22050);
+      var src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      src.connect(audioCtx.destination);
+      src.start(0);
+    }
+  }catch(e){}
+  return audioCtx;
+}
+function beep(freq, dur, type, delay, gain){
+  if(muted) return;
+  try{
+    if(!ensureAudio(false)) return;
     var t = audioCtx.currentTime + (delay||0);
     var o = audioCtx.createOscillator(), g = audioCtx.createGain();
     o.type = type||"square"; o.frequency.value = freq;
@@ -539,24 +552,43 @@ function sndBoo(){
 function sndTick(){ beep(2000,0.018,"sine",0,0.012); }
 /* CPUの入力文字の小さな音 */
 function sndTypeTick(){ beep(1175,0.04,"sine",0,0.035); }
-/* 出題「デデン」（低い2音の打撃音） */
+/* 出題「デデン」（低い2連打。スマホのスピーカーでも聞こえる音域に倍音を重ねる） */
 function sndDeden(){
   if(muted) return;
-  try{
-    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
-    if(audioCtx.state === "suspended") audioCtx.resume();
-    [110, 73].forEach(function(freq, k){
-      var t = audioCtx.currentTime + k*0.22;
-      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
-      o.type = "sine";
-      o.frequency.setValueAtTime(freq, t);
-      o.frequency.exponentialRampToValueAtTime(Math.max(40, freq*0.55), t+0.2);
-      g.gain.setValueAtTime(0.22, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t+0.24);
-      o.connect(g); g.connect(audioCtx.destination);
-      o.start(t); o.stop(t+0.26);
-    });
-  }catch(e){}
+  var ctx = ensureAudio(false);
+  if(!ctx) return;
+  var play = function(){
+    try{
+      var base = ctx.currentTime + 0.01;
+      [{freq:262, at:0, dur:0.2}, {freq:196, at:0.24, dur:0.38}].forEach(function(hit){
+        var t = base + hit.at;
+        /* 本体（三角波でピッチを落とす打撃音） */
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "triangle";
+        o.frequency.setValueAtTime(hit.freq, t);
+        o.frequency.exponentialRampToValueAtTime(hit.freq*0.5, t+hit.dur);
+        g.gain.setValueAtTime(0.3, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t+hit.dur);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t); o.stop(t+hit.dur+0.02);
+        /* 低音の芯 */
+        var sub = ctx.createOscillator(), sg = ctx.createGain();
+        sub.type = "sine";
+        sub.frequency.setValueAtTime(hit.freq/2, t);
+        sub.frequency.exponentialRampToValueAtTime(hit.freq/4, t+hit.dur);
+        sg.gain.setValueAtTime(0.18, t);
+        sg.gain.exponentialRampToValueAtTime(0.001, t+hit.dur);
+        sub.connect(sg); sg.connect(ctx.destination);
+        sub.start(t); sub.stop(t+hit.dur+0.02);
+      });
+    }catch(e){}
+  };
+  if(ctx.state === "suspended"){
+    var pr = ctx.resume();
+    if(pr && pr.then) pr.then(play); else play();
+  } else {
+    play();
+  }
 }
 
 /* 自己ベスト（モード別に試合数・優勝回数） */
@@ -716,6 +748,7 @@ function queueSub(){
 }
 
 function startMatch(m){
+  ensureAudio(true);
   clearTimers();
   mode = m;
   matchOver = false;
@@ -769,7 +802,6 @@ function nextQuestion(sudden){
   };
   makeCpuPlans();
   $("qInfo").textContent = sudden ? "サドンデス" : "Q"+qNum;
-  $("genreInfo").textContent = cur.genre;
   $("atext").classList.add("hidden");
   $("atext").innerHTML = "";
   $("candidates").innerHTML = "";
@@ -786,7 +818,6 @@ function nextQuestion(sudden){
   /* 「第○問」表示と出題SEのあと、文字送りを開始する */
   $("qIntroSub").textContent = sudden ? "サドンデス" : "";
   $("qIntroMain").textContent = "第"+qNum+"問";
-  $("qIntroGenre").textContent = cur.genre;
   $("qIntro").classList.remove("hidden");
   sndDeden();
   var qid = cur.id;
@@ -795,7 +826,7 @@ function nextQuestion(sudden){
     var names = eligible.map(function(i){ return players[i].name; }).join(" vs ");
     msg = "サドンデス："+names;
   } else {
-    msg = "問題文が表示されます。分かったら早押し！";
+    msg = "";
   }
   later(function(){
     if(!cur || cur.id !== qid || matchOver) return;
@@ -874,7 +905,7 @@ function resumeReveal(msg){
   hideJudgeMark();
   renderAnswerArea();
   renderQuestion();
-  setStatus(msg || "再開します。分かったら早押し！", subHint());
+  setStatus(msg || "", subHint());
   renderPlayers();
   updateBottom();
   scheduleCpuReveal();
@@ -961,8 +992,9 @@ function updateBottom(){
   var showCands = (phase === "answering" && cur.current === 0);
   $("candidates").classList.toggle("hidden", !showCands);
   if(!showCands) $("candidates").innerHTML = "";
-  $("timerWrap").classList.toggle("hidden", phase !== "answering");
-  if(phase !== "answering") $("countdownNum").classList.add("hidden");
+  var showTimer = (phase === "answering" && cur.current === 0);
+  $("timerWrap").classList.toggle("hidden", !showTimer);
+  if(!showTimer) $("countdownNum").classList.add("hidden");
   var buzzBtn = $("buzzBtn");
   buzzBtn.classList.toggle("hidden", !can);
   buzzBtn.classList.remove("compact");
@@ -974,7 +1006,7 @@ function updateBottom(){
     if(cur.current === 0 && phase === "answering"){
       wait = queueSub();
     } else if(can){
-      wait = (phase === "reveal") ? "" : "押すと回答待ちに入れます";
+      wait = "";
     } else if(orderPos >= 0 && !cur.answered[0] && cur.current !== 0){
       wait = "回答待ち "+(orderPos+1)+"番目です";
       var qs = queueSub();
@@ -1179,33 +1211,41 @@ function showCandidates(){
 }
 
 /* 1文字ごとに3秒。候補表示・文字入力のたびにリセットし、
-   回答欄右上に3→2→1を表示、切り替わりでピッと鳴らす（自分の回答時） */
+   自分の回答時だけ回答欄右上に3→2→1とゲージを表示し、切り替わりでピッと鳴らす。他プレイヤー時は表示も音もなし */
 function startCharTimer(i){
   if(!cur || phase !== "answering" || cur.current !== i) return;
   cur.timerToken++;
   var token = cur.timerToken, qid = cur.id;
   cur.lastCountdown = 0;
-  $("timerWrap").classList.remove("hidden");
+  /* カウントダウン数字・ゲージ・音は自分の回答時だけ。他プレイヤー時は出さない */
+  if(i === 0){
+    $("timerWrap").classList.remove("hidden");
+    $("timerBar").style.width = "100%";
+  } else {
+    $("timerWrap").classList.add("hidden");
+    $("countdownNum").classList.add("hidden");
+  }
   var start = Date.now();
-  $("timerBar").style.width = "100%";
   (function tick(){
     if(!cur || cur.id !== qid || cur.timerToken !== token ||
        phase !== "answering" || cur.current !== i) return;
     var left = CHAR_SEC*1000 - (Date.now()-start);
-    $("timerBar").style.width = Math.max(0, left/(CHAR_SEC*1000)*100)+"%";
+    if(i === 0) $("timerBar").style.width = Math.max(0, left/(CHAR_SEC*1000)*100)+"%";
     if(left <= 0){
       $("countdownNum").classList.add("hidden");
       completeAnswer(i, false, {timeout:true});
       return;
     }
-    var cd = clamp(Math.ceil(left/1000), 1, CHAR_SEC);
-    if(cd !== cur.lastCountdown){
-      cur.lastCountdown = cd;
-      var el = $("countdownNum");
-      el.textContent = cd;
-      el.classList.toggle("urgent", cd === 1);
-      el.classList.remove("hidden");
-      if(i === 0) sndCount();
+    if(i === 0){
+      var cd = clamp(Math.ceil(left/1000), 1, CHAR_SEC);
+      if(cd !== cur.lastCountdown){
+        cur.lastCountdown = cd;
+        var el = $("countdownNum");
+        el.textContent = cd;
+        el.classList.toggle("urgent", cd === 1);
+        el.classList.remove("hidden");
+        sndCount();
+      }
     }
     later(tick, 50);
   })();
@@ -1390,7 +1430,7 @@ function proceedAfterAnswer(){
       cur.correctCount ? "good" : "bad");
     return;
   }
-  resumeReveal("問題文の続きから再開します");
+  resumeReveal("");
 }
 
 function endQuestion(msg, cls){
