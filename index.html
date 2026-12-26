@@ -171,6 +171,8 @@
   #countdownNum{position:absolute;right:16px;top:0;min-width:38px;text-align:center;
     font-size:36px;font-weight:900;line-height:1;color:var(--orange-dark);z-index:2}
   #countdownNum.urgent{color:var(--bad)}
+  #typedText .wrongChar{color:var(--bad)}
+  .ansRow .wrongChar{color:var(--bad)}
   #answerList{display:flex;flex-direction:column;gap:3px;align-items:center;
     justify-content:center;min-height:50px}
   .ansRow{font-size:clamp(20px,5.5vw,26px);font-weight:700;line-height:1.35;white-space:nowrap;min-height:1.35em}
@@ -204,7 +206,7 @@
     </div>
     <div class="muteRow"><button id="muteBtn" aria-pressed="false">音：オン</button></div>
     <span class="credit">効果音：OtoLogic（CC BY 4.0）／On-Jin ～音人～　音源の二次配布・無断利用禁止</span>
-    <span class="version">v2.4.0</span>
+    <span class="version">v3.0.0</span>
   </section>
 
   <!-- ゲーム -->
@@ -649,9 +651,28 @@ function fraction(){ return cur ? cur.shown / cur.text.length : 0; }
 function potentialPoints(){ return pointsForCorrect(mode, cur ? cur.correctCount : 0); }
 function playerCanBuzz(i){
   return !!cur && !cur.finished && !cur.ending && !cur.buzzClosed && !matchOver &&
-    (phase === "reveal" || phase === "answering" || phase === "transition") &&
+    phase === "open" &&
     cur.eligible.indexOf(i) >= 0 && !players[i].disqualified &&
     cur.order.indexOf(i) < 0 && cur.order.length < cur.cap;
+}
+function ownSession(){ return cur ? cur.sessions[0] : null; }
+function isAnswering(i){
+  var sess = cur ? cur.sessions[i] : null;
+  return !!sess && sess.state === "answering";
+}
+function anyAnswering(){
+  return !!cur && cur.order.some(function(i){ return isAnswering(i); });
+}
+function isWaiting(i){
+  var sess = cur ? cur.sessions[i] : null;
+  return !!sess && sess.state === "waiting";
+}
+function anyWaiting(){
+  return !!cur && cur.order.some(function(i){ return isWaiting(i); });
+}
+function receptionClosed(){
+  return !!cur && (cur.buzzClosed || cur.order.length >= cur.cap ||
+    noEligibleUnanswered());
 }
 /* 4人対戦で他プレイヤーの回答文字を見せてよいか（1対1は常に見せる） */
 function canSeeOthers(){
@@ -660,7 +681,7 @@ function canSeeOthers(){
   if(cur.finished || phase === "done") return true;
   if(players[0] && players[0].disqualified) return true;
   if(cur.suddenDeath && sdPlayers && sdPlayers.indexOf(0) < 0) return true;
-  if(cur.answered[0] === "correct") return true;
+  if(cur.answered[0]) return true;
   if(cur.order.indexOf(0) < 0 &&
      (cur.order.length >= cur.cap || cur.buzzClosed)) return true;
   return false;
@@ -673,6 +694,7 @@ function shouldShowAnswerNow(){
   if(mode === 2) return true;
   if(cur.answered[0] === "correct") return true;
   if(cur.answered[0] === "wrong") return false;
+  if(isAnswering(0)) return false;
   if(players[0] && players[0].disqualified) return true;
   if(cur.suddenDeath && sdPlayers && sdPlayers.indexOf(0) < 0) return true;
   if(cur.order.indexOf(0) < 0 &&
@@ -680,17 +702,6 @@ function shouldShowAnswerNow(){
   return false;
 }
 function maybeShowAnswer(){ if(shouldShowAnswerNow()) showAnswerText(); }
-function waitingQueue(){
-  if(!cur) return [];
-  return cur.order.filter(function(i){ return !cur.answered[i] && i !== cur.current; });
-}
-function nextWaiting(){
-  if(!cur) return -1;
-  for(var k=0;k<cur.order.length;k++){
-    if(!cur.answered[cur.order[k]]) return cur.order[k];
-  }
-  return -1;
-}
 function noEligibleUnanswered(){
   return cur.eligible.every(function(i){
     return players[i].disqualified || cur.order.indexOf(i) >= 0;
@@ -726,8 +737,8 @@ function renderPlayers(){
     var cls = "player" + (i===0?" me":"");
     if(p.disqualified) cls += " out";
     if(cur && cur.flashIndex===i) cls += " flash";
-    if(cur && cur.current===i && (phase==="answering"||phase==="transition")) cls += " buzzing";
-    else if(orderPos>=0 && cur && !cur.answered[i]) cls += " waiting";
+    if(cur && isAnswering(i)) cls += " buzzing";
+    else if(cur && isWaiting(i)) cls += " waiting";
     if(cur && cur.suddenDeath && sdPlayers && sdPlayers.indexOf(i)<0) cls += " notEligible";
     var face = p.disqualified ? "×" : p.name.charAt(0);
     var badge = "";
@@ -749,10 +760,7 @@ function renderPlayers(){
 }
 /* 状態説明・ptの説明は表示しない */
 function setStatus(){}
-function queueSub(){
-  var q = waitingQueue();
-  return q.length ? "回答待ち："+q.map(function(i){ return players[i].name; }).join("、") : "";
-}
+function queueSub(){ return ""; }
 
 function startMatch(m){
   ensureAudio(true);
@@ -801,13 +809,14 @@ function nextQuestion(sudden){
     id: ++questionSeq, genre:q[0], text:q[1], answer:q[2], reading:q[3], input:q[4],
     point:(typeof q[5] === "number" ? q[5] : Math.floor(q[1].length*0.6)),
     shown:0, graceLeft:GRACE_MS, order:[], answered:{}, correctCount:0, bestPrefix:0,
-    current:-1, typed:"", cands:[], finished:false, ending:false, flashIndex:-1,
+    sessions:{}, bonusAwarded:false, displayIndex:-1, lastAnswered:-1,
+    finished:false, ending:false, flashIndex:-1,
     buzzPos:{},
     suddenDeath:!!sudden, eligible:eligible,
     cap:answerCapFor(mode, sudden, eligible.length),
     session:0, results:[], plan:{}, revealLoop:false,
     buzzClosed:false, receptionStarted:false, records:{},
-    timerToken:0, lastCountdown:0, transientWrong:null, answerShown:false
+    answerShown:false
   };
   makeCpuPlans();
   $("atext").classList.add("hidden");
@@ -869,7 +878,7 @@ function makeCpuPlans(){
    1対1は従来どおり全体の進行そのまま。 */
 function displayShown(){
   if(!cur) return 0;
-  if(mode !== 4) return cur.shown;
+  if(mode === 2) return cur.shown;
   if(cur.answered[0]) return cur.text.length;
   if(cur.order.indexOf(0) >= 0) return cur.buzzPos[0];
   return cur.shown;
@@ -878,9 +887,9 @@ function renderQuestion(){
   if(!cur || cur.finished || cur.ending) return;
   var n = displayShown();
   var shown = cur.text.slice(0, n), rest = cur.text.slice(n);
-  var following = n < cur.text.length &&
-    (mode === 4 ? (!cur.answered[0] && cur.order.indexOf(0) < 0)
-                : phase === "reveal");
+  var following = n < cur.text.length && (mode === 2
+    ? (!anyAnswering() && !anyWaiting())
+    : (!cur.answered[0] && cur.order.indexOf(0) < 0));
   var cursor = following ? '<span class="cursor">▌</span>' : "";
   $("qtext").innerHTML = '<span class="qmark">Q.</span> ' + esc(shown) + cursor +
     '<span class="rest">' + esc(rest) + '</span>';
@@ -919,10 +928,7 @@ function subHint(){
 
 function resumeReveal(msg){
   if(!cur || cur.finished || matchOver) return;
-  phase = "reveal";
-  cur.current = -1;
-  cur.typed = "";
-  cur.transientWrong = null;
+  phase = "open";
   hideJudgeMark();
   renderAnswerArea();
   renderQuestion();
@@ -941,15 +947,14 @@ function resumeReveal(msg){
 
 function revealTick(qid){
   if(!cur || cur.id !== qid){ return; }
-  /* 4人対戦では、誰かが回答中・回答待ちでも未押下のプレイヤー向けに
-     問題文の進行を止めない。1対1は従来どおり回答中は止まる。 */
-  var advancing = (phase === "reveal") ||
-    (mode === 4 && (phase === "answering" || phase === "transition"));
+  /* 4人対戦では他プレイヤーの回答中も未押下向けに進行を止めない。
+     1対1では回答中・回答待ちの間は止まる（現行どおり） */
+  var advancing = phase === "open" &&
+    (mode === 4 || (!anyAnswering() && !anyWaiting()));
   if(!advancing || cur.finished || cur.ending){ cur.revealLoop = false; return; }
   if(cur.shown < cur.text.length){
     cur.shown++;
-    /* ティック音は、自分の画面で文字が進んでいる時だけ鳴らす */
-    if(mode !== 4 || (!cur.answered[0] && cur.order.indexOf(0) < 0)) sndTick();
+    if(mode === 2 || (!cur.answered[0] && cur.order.indexOf(0) < 0)) sndTick();
     renderQuestion();
     updateBuzzInfo();
     if(cur.shown >= cur.text.length){
@@ -1000,30 +1005,25 @@ function closeReception(){
   updateGraceBar();
   maybeShowAnswer();
   renderAnswerArea();
-  if(phase === "reveal"){
-    endQuestion(cur.correctCount ? "回答受付が終了しました" : "時間切れです",
-      cur.correctCount ? "good" : "bad");
-    return;
-  }
-  /* 回答中・回答待ちの人がいれば、その回答が終わるまで続ける */
-  renderAnswerArea();
   updateBottom();
+  maybeEndQuestion();
 }
 function updateBuzzInfo(){}
 
 function updateBottom(){
   if(!cur) return;
   var can = playerCanBuzz(0);
-  var showCands = (phase === "answering" && cur.current === 0);
+  var showCands = isAnswering(0);
   $("candidates").classList.toggle("hidden", !showCands);
   if(!showCands) $("candidates").innerHTML = "";
-  if(!(phase === "answering" && cur.current === 0)) $("countdownNum").classList.add("hidden");
+  if(!showCands) $("countdownNum").classList.add("hidden");
   $("buzzBtn").classList.toggle("hidden", !can);
   updateBuzzInfo();
 }
 
 /* CPUが問題文の表示に合わせて押す予約 */
 function scheduleCpuReveal(){
+  if(!cur) return;
   var qid = cur.id;
   cur.eligible.forEach(function(i){
     if(i === 0) return;
@@ -1043,32 +1043,11 @@ function scheduleCpuReveal(){
     later(function(){
       plan.revealTimer = false;
       if(!cur || cur.id !== qid || !plan.willBuzz || !playerCanBuzz(i)) return;
-      /* 4人対戦では未押下のCPUも問題文の続きを見ているので、
-         回答中の人がいても目標位置で押して回答待ちに入る */
-      if(mode === 4 || phase === "reveal" || cur.shown >= plan.targetChars - 2) buzz(i);
-      else scheduleQueueJoin(i);
+      buzz(i);
     }, delay);
   });
 }
 /* 他の人の回答中に、CPUが回答待ちへ入る予約 */
-function scheduleQueueJoins(){
-  cur.eligible.forEach(function(i){ if(i !== 0) scheduleQueueJoin(i); });
-}
-function scheduleQueueJoin(i){
-  var plan = cur.plan[i];
-  if(!plan || !plan.willBuzz || plan.queueTimer) return;
-  if(cur.order.indexOf(i) >= 0 || players[i].disqualified) return;
-  if(plan.targetChars > cur.shown + 10) return;
-  plan.queueTimer = true;
-  var qid = cur.id;
-  var delay = 900 + Math.random()*1700*(1.15 - players[i].profile.speed*0.5);
-  later(function(){
-    plan.queueTimer = false;
-    if(!cur || cur.id !== qid || !plan.willBuzz || !playerCanBuzz(i)) return;
-    if(phase !== "reveal") buzz(i);
-    else scheduleCpuReveal();
-  }, delay);
-}
 
 function buzz(i){
   if(!playerCanBuzz(i)) return false;
@@ -1078,49 +1057,56 @@ function buzz(i){
   cur.flashIndex = i;
   sndBuzz();
   renderPlayers();
-  if(phase === "reveal"){
-    startAnswer(i);
-  } else {
+  if(mode === 2 && anyAnswering()){
+    /* 1対1は同時回答にせず、相手の回答が終わるまで待つ */
+    cur.sessions[i] = {typed:"", cands:[], state:"waiting", timerToken:0,
+      lastCountdown:0, transientWrong:null, failAt:-1};
     maybeShowAnswer();
     renderQuestion();
     renderAnswerArea();
     updateBottom();
     renderPlayers();
+  } else {
+    /* 4人対戦は押した瞬間から自分の回答を開始する */
+    startAnswer(i);
   }
   return true;
 }
 
 function startAnswer(i){
-  phase = "answering";
-  cur.current = i;
-  cur.typed = "";
-  cur.transientWrong = null;
+  var sess = {
+    typed:"", cands:[], state:"answering", timerToken:0, lastCountdown:0,
+    transientWrong:null, failAt:-1
+  };
+  cur.sessions[i] = sess;
+  cur.displayIndex = i;
   if(!cur.records[i]) cur.records[i] = {prefix:"", result:"answering", timeout:false};
-  cur.session++;
-  var session = cur.session, qid = cur.id;
-  hideJudgeMark();
+  if(i !== 0){
+    var plan = cur.plan[i] || {skill:0.5};
+    var pCorrect;
+    if(mode === 2 && cur.correctCount > 0){
+      pCorrect = 0.9;
+    } else {
+      pCorrect = clamp(0.22 + plan.skill*0.35 + fraction()*0.15 +
+        (mode === 2 && cur.bestPrefix > 0 ? 0.1 : 0), 0.3, 0.65);
+    }
+    if(Math.random() >= pCorrect){
+      var from = Math.min(cur.bestPrefix, cur.input.length-1);
+      sess.failAt = from + Math.floor(Math.random()*(cur.input.length-from));
+    }
+  }
   renderPlayers();
   renderQuestion();
   renderAnswerArea();
-  if(i === 0){
-    setStatus("あなたの回答です（正解で"+potentialPoints()+"pt）",
-      "1文字3秒以内に選んでください");
-    showCandidates();
-  } else if(mode === 2 || canSeeOthers()){
-    /* 1対1と観戦時は入力した文字を表示し、文字候補は出さない */
-    setStatus(players[i].name+" が回答しています", "入力した文字が表示されます");
-  } else {
-    /* 4人対戦でまだ回答できる間は、押したことだけが上部アイコンで分かる */
-    setStatus(players[i].name+" が回答しています", "回答文字は表示されません");
-  }
-  renderAnswerArea();
+  if(i === 0) showCandidates();
   updateBottom();
-  if(mode === 4) scheduleCpuReveal(); else scheduleQueueJoins();
+  scheduleCpuReveal();
   maybeStartReception();
-  if(i === 0) startTimerSE(); else stopTimerSE();
+  if(i === 0) startTimerSE();
   startCharTimer(i);
   if(i !== 0){
-    later(function(){ cpuType(i, session, qid); }, 600);
+    var qid = cur.id;
+    later(function(){ cpuType(i, qid); }, 600);
   }
 }
 
@@ -1130,20 +1116,23 @@ function startAnswer(i){
    - 4人対戦でまだ回答できる間は他プレイヤーの文字を一切出さない
    誤答者は間違えた文字の1つ前まで＋×（1対1の相手のリアルタイム表示だけ例外） */
 function answerRowsHtml(){
-  return cur.order.map(function(i, idx){
+  return cur.order.map(function(i){
     var rec = cur.records[i] || {prefix:"", timeout:false};
+    var sess = cur.sessions[i];
     var text = "", mark = "", suffix = "";
     if(cur.answered[i] === "correct"){
       text = cur.input;
       mark = '<span class="ansMark good">○</span>';
     } else if(cur.answered[i] === "wrong"){
       text = rec.prefix || "";
+      if(mode === 2 && rec.wrongChar)
+        suffix = '<span class="wrongChar">'+esc(rec.wrongChar)+'</span>';
       mark = '<span class="ansMark bad">×</span>';
-    } else if(i === cur.current && phase === "answering"){
-      text = cur.typed;
+    } else if(sess && sess.state === "answering"){
+      text = sess.typed;
       suffix = '<span class="typeCursor">▌</span>';
     }
-    return '<div class="ansRow">'+esc(text)+mark+suffix+'</div>';
+    return '<div class="ansRow">'+esc(text)+suffix+mark+'</div>';
   }).join("");
 }
 function renderAnswerArea(){
@@ -1151,7 +1140,7 @@ function renderAnswerArea(){
   var typedEl = $("typedText"), listEl = $("answerList");
   var finished = cur.finished || phase === "done";
   var listMode = cur.order.length > 0 &&
-    (finished || (mode === 4 && canSeeOthers() && cur.current !== 0));
+    (finished || (mode === 4 && canSeeOthers()));
   if(listMode){
     typedEl.innerHTML = "";
     typedEl.classList.add("hidden");
@@ -1162,14 +1151,26 @@ function renderAnswerArea(){
   listEl.innerHTML = "";
   listEl.classList.add("hidden");
   typedEl.classList.remove("hidden");
-  var i = cur.current;
-  if(i >= 0 && (i === 0 || mode === 2 || canSeeOthers())){
-    var html = esc(cur.typed);
-    /* 1対1では相手が間違えた文字も見せてヒントにできる */
-    if(mode === 2 && i !== 0 && cur.transientWrong && cur.transientWrong.i === i){
-      html += '<span class="wrongChar">'+esc(cur.transientWrong.ch)+'</span>';
+  if(mode === 2){
+    /* 1対1: 回答している人の入力を中央に大きく表示する。
+       相手が間違えた文字も見せてヒントにできる */
+    var di = cur.displayIndex;
+    var ds = di >= 0 ? cur.sessions[di] : null;
+    if(ds && (ds.state === "answering" || cur.answered[di])){
+      var dhtml = esc(ds.typed);
+      if(di !== 0 && cur.answered[di] === "wrong" && ds.transientWrong)
+        dhtml += '<span class="wrongChar">'+esc(ds.transientWrong)+'</span>';
+      if(ds.state === "answering") dhtml += '<span class="typeCursor">▌</span>';
+      typedEl.innerHTML = dhtml;
+    } else {
+      typedEl.innerHTML = "";
     }
-    if(phase === "answering") html += '<span class="typeCursor">▌</span>';
+    return;
+  }
+  var sess = ownSession();
+  if(sess){
+    var html = esc(sess.typed);
+    if(sess.state === "answering") html += '<span class="typeCursor">▌</span>';
     typedEl.innerHTML = html;
   } else {
     typedEl.innerHTML = "";
@@ -1187,9 +1188,11 @@ function hideJudgeMark(){
 }
 
 function showCandidates(){
-  var ch = cur.input[cur.typed.length];
-  var cands = makeCandidates(ch, charTypeAt(cur.input, cur.typed.length));
-  cur.cands = cands;
+  var sess = ownSession();
+  if(!sess || sess.state !== "answering") return;
+  var ch = cur.input[sess.typed.length];
+  var cands = makeCandidates(ch, charTypeAt(cur.input, sess.typed.length));
+  sess.cands = cands;
   var box = $("candidates");
   box.classList.remove("hidden");
   box.innerHTML = cands.map(function(c,i){
@@ -1203,31 +1206,36 @@ function showCandidates(){
 /* 1文字ごとに3秒。候補表示・文字入力のたびにリセットし、
    自分の回答時だけ回答欄右上に3→2→1を表示する。他プレイヤー時は表示も音もなし */
 function startCharTimer(i){
-  if(!cur || phase !== "answering" || cur.current !== i) return;
-  cur.timerToken++;
-  var token = cur.timerToken, qid = cur.id;
-  cur.lastCountdown = 0;
-  /* カウントダウン数字は自分の回答時だけ。他プレイヤー時は出さない */
-  if(i !== 0) $("countdownNum").classList.add("hidden");
+  if(!cur || !isAnswering(i)) return;
+  var sess = cur.sessions[i];
+  sess.timerToken++;
+  var token = sess.timerToken, qid = cur.id;
+  sess.lastCountdown = 0;
   var start = Date.now();
+  if(i !== 0){
+    later(function(){
+      if(!cur || cur.id !== qid || !isAnswering(i) ||
+         cur.sessions[i].timerToken !== token) return;
+      completeAnswer(i, false, {timeout:true});
+    }, CHAR_SEC*1000);
+    return;
+  }
   (function tick(){
-    if(!cur || cur.id !== qid || cur.timerToken !== token ||
-       phase !== "answering" || cur.current !== i) return;
+    if(!cur || cur.id !== qid || !isAnswering(i) ||
+       cur.sessions[i].timerToken !== token) return;
     var left = CHAR_SEC*1000 - (Date.now()-start);
     if(left <= 0){
       $("countdownNum").classList.add("hidden");
       completeAnswer(i, false, {timeout:true});
       return;
     }
-    if(i === 0){
-      var cd = clamp(Math.ceil(left/1000), 1, CHAR_SEC);
-      if(cd !== cur.lastCountdown){
-        cur.lastCountdown = cd;
-        var el = $("countdownNum");
-        el.textContent = cd;
-        el.classList.toggle("urgent", cd === 1);
-        el.classList.remove("hidden");
-      }
+    var cd = clamp(Math.ceil(left/1000), 1, CHAR_SEC);
+    if(cd !== sess.lastCountdown){
+      sess.lastCountdown = cd;
+      var el = $("countdownNum");
+      el.textContent = cd;
+      el.classList.toggle("urgent", cd === 1);
+      el.classList.remove("hidden");
     }
     later(tick, 50);
   })();
@@ -1238,19 +1246,20 @@ function disableCandidates(){
 }
 
 function playerPick(idx){
-  if(phase !== "answering" || cur.current !== 0) return;
+  var sess = ownSession();
+  if(!sess || sess.state !== "answering") return;
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
-  var ch = cur.cands[idx];
-  var expected = cur.input[cur.typed.length];
+  var ch = sess.cands[idx];
+  var expected = cur.input[sess.typed.length];
   if(ch !== expected){
-    cur.transientWrong = {i:0, ch:ch};
+    sess.transientWrong = ch;
     completeAnswer(0, false, {wrongChar:ch});
     return;
   }
   sndTap();
-  cur.typed += ch;
+  sess.typed += ch;
   renderAnswerArea();
-  if(cur.typed.length >= cur.input.length){
+  if(sess.typed.length >= cur.input.length){
     completeAnswer(0, true, {});
   } else {
     showCandidates();
@@ -1259,38 +1268,23 @@ function playerPick(idx){
 }
 
 /* CPUが1文字ずつ入力する様子を表示。確率で途中の文字で間違える */
-function cpuType(i, session, qid){
-  if(!cur || cur.id !== qid || cur.session !== session ||
-     phase !== "answering" || cur.current !== i) return;
-  var plan = cur.plan[i] || {skill:0.5};
-  var pCorrect;
-  if(mode === 2 && cur.correctCount > 0){
-    pCorrect = 0.9; /* 1対1では相手の入力が見えるのでほぼ写せる */
-  } else {
-    /* 4人対戦では他人の回答が見えないので写しによる補正はしない */
-    pCorrect = clamp(0.22 + plan.skill*0.35 + fraction()*0.15 +
-      (mode === 2 && cur.bestPrefix > 0 ? 0.1 : 0), 0.3, 0.65);
-  }
-  var willCorrect = Math.random() < pCorrect;
-  var failAt = -1;
-  if(!willCorrect){
-    var from = Math.min(cur.bestPrefix, cur.input.length-1);
-    failAt = from + Math.floor(Math.random()*(cur.input.length-from));
-  }
+function cpuType(i, qid){
+  if(!cur || cur.id !== qid || !isAnswering(i)) return;
+  var sess = cur.sessions[i];
   (function step(){
-    if(!cur || cur.id !== qid || cur.session !== session ||
-       phase !== "answering" || cur.current !== i) return;
-    var pos = cur.typed.length;
-    if(pos === failAt){
+    if(!cur || cur.id !== qid || !isAnswering(i)) return;
+    var pos = sess.typed.length;
+    /* 1対1では相手の正答が見えるので、その後は写して正答できる */
+    if(pos === sess.failAt && !(mode === 2 && cur.correctCount > 0)){
       var wrong = decoyChar(cur.input[pos], charTypeAt(cur.input, pos));
-      cur.transientWrong = {i:i, ch:wrong};
+      sess.transientWrong = wrong;
       completeAnswer(i, false, {wrongChar:wrong});
       return;
     }
-    cur.typed += cur.input[pos];
+    sess.typed += cur.input[pos];
     sndTypeTick();
     renderAnswerArea();
-    if(cur.typed.length >= cur.input.length){
+    if(sess.typed.length >= cur.input.length){
       completeAnswer(i, true, {});
       return;
     }
@@ -1300,49 +1294,51 @@ function cpuType(i, session, qid){
 }
 
 function completeAnswer(i, isCorrect, info){
-  if(!cur || phase !== "answering" || cur.current !== i) return;
-  stopTimerSE();
+  if(!cur || !isAnswering(i)) return;
   info = info || {};
-  phase = "transition";
-  cur.session++;
-  cur.timerToken++;
-  cur.answered[i] = isCorrect ? "correct" : "wrong";
+  var sess = cur.sessions[i];
+  sess.state = isCorrect ? "correct" : "wrong";
+  sess.timerToken++;
+  cur.answered[i] = sess.state;
+  cur.lastAnswered = i;
   cur.records[i] = {
-    prefix: isCorrect ? cur.input : cur.typed,
+    prefix: isCorrect ? cur.input : sess.typed,
     wrongChar: info.wrongChar || "",
-    result: isCorrect ? "correct" : "wrong",
+    result: sess.state,
     timeout: !!info.timeout
   };
-  /* 中央の大きな○×は自分の回答の時だけ。CPUの正誤はアイコンの○×で示す */
-  if(i === 0) showJudgeMark(isCorrect);
-  else hideJudgeMark();
-  renderQuestion();
-  renderAnswerArea();
-  disableCandidates();
-  $("countdownNum").classList.add("hidden");
+  if(i === 0){
+    stopTimerSE();
+    showJudgeMark(isCorrect);
+    var jqid = cur.id;
+    later(function(){ if(cur && cur.id === jqid) hideJudgeMark(); }, 900);
+    disableCandidates();
+    $("countdownNum").classList.add("hidden");
+  }
   var matchEnd = null;
-
   if(isCorrect){
-    var pts = potentialPoints();
+    cur.bestPrefix = cur.input.length;
+    var pts;
+    if(mode === 4 && !cur.suddenDeath){
+      /* まず10pt。押した順で最も早い正答者への追加10ptは、
+         先に押した人の結果が確定した時点で付ける（tryAwardBonus） */
+      pts = 10;
+    } else {
+      pts = potentialPoints();
+    }
     cur.correctCount++;
     players[i].score += pts;
     players[i].correct++;
     sndGood();
-    renderAnswerArea();
-    maybeShowAnswer();
     cur.results.push(players[i].name+" +"+pts+"pt");
-    setStatus((i===0 ? "正解！" : players[i].name+" 正解！")+" +"+pts+"pt",
-      queueSub(), "good");
     if(cur.suddenDeath){
       matchEnd = {champion:i, reason:"サドンデスを制しました",
         sdLosers: sdLosersAll.concat(sdPlayers.filter(function(x){ return x !== i; }))};
     }
   } else {
     players[i].wrong++;
-    cur.bestPrefix = Math.max(cur.bestPrefix, cur.typed.length);
+    cur.bestPrefix = Math.max(cur.bestPrefix, sess.typed.length);
     sndBoo();
-    /* 4人対戦の誤答減点: 最初に押した人-20pt、それ以外-10pt、0pt未満にしない。
-       1対1とサドンデス中は減点なし */
     var nominal = (mode === 4 && !cur.suddenDeath)
       ? (cur.order.indexOf(i) === 0 ? 20 : 10) : 0;
     var deducted = Math.min(players[i].score, nominal);
@@ -1350,13 +1346,6 @@ function completeAnswer(i, isCorrect, info){
     if(nominal) cur.results.push(players[i].name+" -"+deducted+"pt");
     var dq = (mode === 4) && players[i].wrong >= MAX_WRONG;
     if(dq) players[i].disqualified = true;
-    var msg = info.timeout
-      ? (i===0 ? "時間切れです ×" : players[i].name+" 時間切れ ×")
-      : (i===0 ? "不正解です ×" : players[i].name+" 不正解 ×");
-    if(deducted) msg += " -"+deducted+"pt";
-    if(dq) msg += " ／ "+(i===0 ? "あなたは" : players[i].name+"は")+"失格です";
-    setStatus(msg, (mode === 2 ? "誤答ペナルティはありません"
-      : "誤答あと"+remainingWrong(players[i])+"回"), "bad");
     if(cur.suddenDeath && dq){
       sdLosersAll.push(i);
       sdPlayers = sdPlayers.filter(function(x){ return x !== i; });
@@ -1364,45 +1353,75 @@ function completeAnswer(i, isCorrect, info){
         matchEnd = {champion:sdPlayers[0],
           reason:"サドンデスの相手が失格しました", sdLosers:sdLosersAll.slice()};
       }
-      /* あなたが脱落しても残りのサドンデスを観戦して優勝者を決める */
-    } else if(!cur.suddenDeath && dq){
-      if(mode === 2){
-        matchEnd = {champion:1-i,
-          reason:(i===0 ? "あなたが失格しました" : players[i].name+"が失格しました")};
-      } else if(i === 0){
-        matchEnd = {champion:-1, reason:"あなたが失格しました"};
-      }
-      /* 4人対戦でCPUが失格した場合は残りのメンバーで続行 */
+    } else if(!cur.suddenDeath && dq && i === 0){
+      matchEnd = {champion:-1, reason:"あなたが失格しました"};
     }
   }
-
+  tryAwardBonus();
   if(matchEnd){
     cur.ending = true;
+    stopTimerSE();
     revealAnswer();
   }
+  renderQuestion();
   renderPlayers();
-  updateBottom();
   renderAnswerArea();
+  maybeShowAnswer();
+  updateBottom();
   var qid = cur.id;
-  later(function(){
-    if(!cur || cur.id !== qid || matchOver) return;
-    if(matchEnd){
+  if(matchEnd){
+    later(function(){
+      if(!cur || cur.id !== qid || matchOver) return;
       finishMatch(matchEnd.champion, matchEnd.reason, matchEnd.sdLosers);
-      return;
-    }
-    proceedAfterAnswer();
-  }, isCorrect ? 950 : 1050);
+    }, isCorrect ? 950 : 1050);
+  } else if(mode === 2){
+    /* 1対1は間を置いて、回答待ちの人の回答開始か受付再開か終了へ進む */
+    later(function(){
+      if(!cur || cur.id !== qid || matchOver) return;
+      proceedAfterAnswer2();
+    }, isCorrect ? 950 : 1050);
+  } else if(!anyAnswering() && receptionClosed()){
+    /* 最後の回答が終わったら、○×を見せる間を置いて問題を終了する */
+    later(function(){
+      if(!cur || cur.id !== qid || matchOver) return;
+      maybeEndQuestion();
+    }, isCorrect ? 950 : 1050);
+  }
 }
 
-function proceedAfterAnswer(){
-  if(!cur || cur.finished || matchOver) return;
-  var next = nextWaiting();
-  if(next >= 0){
-    startAnswer(next);
-    return;
+function tryAwardBonus(){
+  if(!cur || mode !== 4 || cur.suddenDeath || cur.bonusAwarded) return;
+  var firstCorrect = -1, k;
+  for(k=0;k<cur.order.length;k++){
+    if(cur.answered[cur.order[k]] === "correct"){ firstCorrect = cur.order[k]; break; }
   }
-  if(cur.answered[cur.current] === "correct"){
-    /* 正答して回答待ちがいなければその問題は終了 */
+  if(firstCorrect < 0) return;
+  for(k=0;k<cur.order.length && cur.order[k] !== firstCorrect;k++){
+    if(!cur.answered[cur.order[k]]) return; /* 先に押した人の結果待ち */
+  }
+  cur.bonusAwarded = true;
+  players[firstCorrect].score += 10;
+  cur.results.push(players[firstCorrect].name+" +10pt");
+  renderPlayers();
+}
+/* 問題の終了条件: 受付が終わっている（バー0または枠が埋まっている）かつ
+   押下した全員の回答が終わっていること。受付が残る間は続ける */
+function maybeEndQuestion(){
+  if(!cur || cur.finished || cur.ending || matchOver || phase !== "open") return;
+  if(anyAnswering() || anyWaiting()) return;
+  if(!receptionClosed()) return;
+  endQuestion(null, cur.correctCount ? "good" : "bad");
+}
+/* 1対1の回答終了後（現行どおり）: 回答待ちがいればその人の回答を開始し、
+   正答済み・枠満了・受付終了なら問題を終了し、それ以外は受付を続ける */
+function proceedAfterAnswer2(){
+  if(!cur || cur.finished || cur.ending || matchOver) return;
+  var next = -1;
+  for(var k=0;k<cur.order.length;k++){
+    if(isWaiting(cur.order[k])){ next = cur.order[k]; break; }
+  }
+  if(next >= 0){ startAnswer(next); return; }
+  if(cur.lastAnswered >= 0 && cur.answered[cur.lastAnswered] === "correct"){
     endQuestion(null, "good");
     return;
   }
@@ -1415,18 +1434,33 @@ function proceedAfterAnswer(){
       cur.correctCount ? "good" : "bad");
     return;
   }
-  resumeReveal("");
+  cur.displayIndex = -1;
+  hideJudgeMark();
+  renderAnswerArea();
+  renderQuestion();
+  renderPlayers();
+  updateBottom();
+  scheduleCpuReveal();
+  if(cur.shown >= cur.text.length){
+    maybeStartReception();
+  } else if(!cur.revealLoop){
+    cur.revealLoop = true;
+    var qid = cur.id;
+    later(function(){ revealTick(qid); }, charMs());
+  }
 }
 
 function endQuestion(msg, cls){
   if(!cur || cur.finished) return;
   phase = "done";
   cur.finished = true;
-  cur.session++;
-  cur.timerToken++;
-  cur.current = -1;
+  cur.order.forEach(function(i){
+    if(cur.sessions[i]) cur.sessions[i].timerToken++;
+  });
+  stopTimerSE();
   hideJudgeMark();
   $("countdownNum").classList.add("hidden");
+  tryAwardBonus();
   revealAnswer();
   renderAnswerArea();
   if(cur.suddenDeath){
@@ -1532,8 +1566,8 @@ document.addEventListener("keydown", function(e){
   if(e.repeat) return;
   if(e.code === "Space" || e.code === "Enter"){
     e.preventDefault();
-    if(phase !== "done") buzz(0);
-  } else if(phase === "answering" && cur && cur.current === 0){
+    if(phase === "open") buzz(0);
+  } else if(cur && isAnswering(0)){
     var n = parseInt(e.key, 10);
     if(n >= 1 && n <= 4) playerPick(n-1);
   }
