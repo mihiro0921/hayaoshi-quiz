@@ -3,96 +3,135 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light">
 <link rel="icon" href="data:,">
 <title>質素な早押しクイズ</title>
 <style>
   :root{
-    --bg:#f2f2ef; --panel:#ffffff; --ink:#1a1a1a; --sub:#666; --line:#c9c9c4;
-    --accent:#b3261e; --accent-ink:#fff; --good:#1e7a34; --bad:#b3261e;
-    --hl:#fff3cd; --btn:#fff; --btn-hover:#eee;
+    --orange:#f26a1b; --orange-dark:#d9550d; --red:#e64a19; --red-dark:#b71c1c;
+    --ink:#222; --sub:#777; --line:#ddd; --good:#1e7a34; --bad:#d32f2f;
   }
-  @media (prefers-color-scheme: dark){
-    :root{ --bg:#161616; --panel:#202020; --ink:#eee; --sub:#aaa; --line:#444;
-      --hl:#4a3f14; --btn:#2a2a2a; --btn-hover:#333; --good:#4cc38a; --bad:#ff8a80; }
-  }
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{margin:0;background:#fff;color:var(--ink);
     font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
     padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
-  main{max-width:720px;margin:0 auto;padding:16px 14px 32px}
-  button{font:inherit;color:var(--ink);background:var(--btn);border:1px solid var(--line);
-    min-height:44px;padding:10px 16px;cursor:pointer;border-radius:4px}
-  button:hover:not(:disabled){background:var(--btn-hover)}
-  button:disabled{opacity:.45;cursor:default}
+  main{max-width:560px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;
+    border-left:1px solid var(--line);border-right:1px solid var(--line)}
+  button{font:inherit;cursor:pointer}
   .hidden{display:none!important}
 
-  /* タイトル画面 */
-  #titleScreen{position:relative;text-align:center;padding:48px 8px 24px}
-  #titleScreen h1{font-size:clamp(28px,7vw,40px);margin:0 0 8px;letter-spacing:.04em}
-  #titleScreen .lead{color:var(--sub);margin:0 0 28px}
-  #startBtn{font-size:20px;font-weight:700;padding:16px 56px;background:var(--accent);
-    color:var(--accent-ink);border-color:var(--accent)}
-  #startBtn:hover{background:#961d17}
-  .rules{max-width:480px;margin:32px auto 0;text-align:left;background:var(--panel);
-    border:1px solid var(--line);padding:16px 20px;line-height:1.9;font-size:15px}
-  .rules h2{font-size:16px;margin:0 0 6px}
+  /* ---------- タイトル ---------- */
+  #titleScreen{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;
+    padding:28px 20px 20px;overflow-y:auto}
+  #titleScreen h1{margin:6px 0 2px;font-size:clamp(34px,10vw,48px);font-weight:900;
+    color:var(--orange);letter-spacing:.02em;text-align:center;line-height:1.25;
+    text-shadow:2px 0 0 #fff,-2px 0 0 #fff,0 2px 0 #fff,0 -2px 0 #fff,
+      3px 3px 0 #ffd9c2}
+  #titleScreen .lead{color:var(--sub);margin:4px 0 10px;font-size:15px}
+  .wideBtn{display:block;width:min(420px,100%);padding:17px 0;font-size:20px;font-weight:700;
+    color:#fff;background:var(--orange);border:none;border-radius:10px;margin-top:14px}
+  .wideBtn:hover{background:var(--orange-dark)}
+  .wideBtn:active{transform:translateY(2px)}
+  .rules{width:min(420px,100%);margin-top:22px;border:1px solid var(--line);border-radius:10px;
+    padding:14px 18px;line-height:1.85;font-size:14.5px}
+  .rules h2{font-size:15px;margin:0 0 4px;color:var(--orange-dark)}
   .rules ul{margin:0;padding-left:1.2em}
-  #bestLine{margin-top:20px;color:var(--sub);font-size:14px}
-  .version{position:absolute;right:4px;bottom:0;color:var(--sub);font-size:12px}
-  .muteRow{margin-top:16px}
-  .muteRow button{min-height:36px;font-size:14px;padding:6px 14px}
+  #bestLine{margin:16px 0 0;color:var(--sub);font-size:14px;text-align:center}
+  .muteRow{margin-top:12px}
+  .muteRow button{min-height:38px;font-size:14px;padding:6px 16px;background:#fff;
+    border:1px solid var(--line);border-radius:8px;color:var(--ink)}
+  .version{align-self:flex-end;margin-top:14px;color:#bbb;font-size:12px}
 
-  /* ゲーム画面 */
-  .topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;
-    font-size:15px;margin-bottom:10px}
-  .topbar .qinfo{font-weight:700}
-  .topbar .genre{color:var(--sub)}
-  .topbar button{min-height:36px;font-size:13px;padding:4px 10px}
-  #scores{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
-  .score{background:var(--panel);border:1px solid var(--line);padding:8px 4px;text-align:center}
-  .score .name{font-size:13px;color:var(--sub);white-space:nowrap}
-  .score .pts{font-size:24px;font-weight:700;line-height:1.2}
-  .score .ox{font-size:12px;color:var(--sub)}
-  .score.out{opacity:.45}
-  .score.buzzing{outline:2px solid var(--accent);background:var(--hl)}
-  .score.me .name{color:var(--ink);font-weight:700}
-  #qbox{background:var(--panel);border:1px solid var(--line);padding:20px;
-    min-height:150px;font-size:clamp(19px,5vw,24px);line-height:1.8}
-  #qtext{white-space:pre-wrap;word-break:break-all}
+  /* ---------- 早押しボタン（赤い円柱＋ベージュの台座） ---------- */
+  .buzzer{position:relative;width:260px;height:190px;background:none;border:none;padding:0;
+    flex:none}
+  .buzzer .base{position:absolute;left:0;right:0;bottom:26px;height:104px;border-radius:50%;
+    background:radial-gradient(ellipse at 50% 38%,#f7ecc8 0%,#efe0b4 55%,#e2cd96 100%);
+    box-shadow:0 26px 0 #bfa06a,0 30px 18px rgba(0,0,0,.18)}
+  .buzzer .top{position:absolute;left:38px;right:38px;bottom:64px;height:98px;border-radius:50%;
+    background:radial-gradient(ellipse at 50% 36%,#ff8a3d 0%,#f2601a 55%,#e64a19 100%);
+    box-shadow:0 30px 0 var(--red-dark);
+    transition:transform .06s ease,box-shadow .06s ease}
+  .buzzer:not(:disabled):active .top{transform:translateY(16px);box-shadow:0 14px 0 var(--red-dark)}
+  .buzzer:disabled{cursor:default}
+  .buzzer:disabled .top{background:radial-gradient(ellipse at 50% 36%,#c9c9c9,#a8a8a8 70%);
+    box-shadow:0 30px 0 #7d7d7d}
+  .buzzer.small{width:220px;height:162px}
+  .buzzer.small .base{height:88px;bottom:22px;box-shadow:0 22px 0 #bfa06a,0 26px 16px rgba(0,0,0,.16)}
+  .buzzer.small .top{left:32px;right:32px;bottom:54px;height:84px;box-shadow:0 26px 0 var(--red-dark)}
+  .buzzer.small:not(:disabled):active .top{transform:translateY(14px);box-shadow:0 12px 0 var(--red-dark)}
+
+  /* ---------- ゲーム ---------- */
+  #gameScreen{flex:1;display:flex;flex-direction:column;min-height:0}
+  .header{background:var(--orange);color:#fff;padding:8px 12px 10px;flex:none}
+  .headerRow{display:flex;align-items:center;justify-content:space-between;min-height:30px}
+  .headerRow .genre{font-size:13px;opacity:.92;min-width:84px}
+  .headerRow .qnum{font-size:22px;font-weight:900;letter-spacing:.06em}
+  #quitBtn{min-width:84px;text-align:right;background:none;border:none;color:#fff;
+    font-size:13px;padding:6px 0;opacity:.92}
+  #players{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px}
+  .player{text-align:center;padding:4px 2px 2px;border-radius:10px}
+  .player .face{width:46px;height:46px;margin:0 auto;border-radius:50%;
+    background:#ffd9c2;border:3px solid transparent;display:flex;align-items:center;
+    justify-content:center;font-size:17px;font-weight:900;color:var(--orange-dark)}
+  .player.me .face{background:#fff}
+  .player .pname{font-size:12.5px;margin-top:3px;white-space:nowrap;overflow:hidden}
+  .player .pscore{font-size:19px;font-weight:900;line-height:1.15}
+  .player.buzzing{background:rgba(255,255,255,.22)}
+  .player.buzzing .face{border-color:#fff;background:#fff;color:var(--red)}
+  .player.out{opacity:.45}
+  .player.out .face{background:#e8e8e8;color:#999}
+  .qarea{flex:1;min-height:0;overflow-y:auto;padding:18px 20px 6px}
+  #qtext{font-size:clamp(19px,5.4vw,24px);line-height:1.75;white-space:pre-wrap;word-break:break-all}
+  #qtext .qmark{color:var(--orange-dark);font-weight:900}
   #qtext .rest{visibility:hidden}
-  #status{min-height:28px;text-align:center;font-size:16px;font-weight:700;margin:12px 0 4px}
+  #atext{margin-top:14px;font-size:clamp(18px,5vw,22px);font-weight:700;color:var(--bad);
+    line-height:1.6}
+  #status{min-height:30px;text-align:center;font-size:17px;font-weight:700;padding:4px 12px 0}
   #status.good{color:var(--good)} #status.bad{color:var(--bad)}
-  #substatus{text-align:center;color:var(--sub);font-size:14px;min-height:20px;margin-bottom:10px}
-  #timerWrap{height:6px;background:var(--line);margin:0 0 14px}
-  #timerBar{height:100%;width:100%;background:var(--accent);transition:width .1s linear}
-  #buzzBtn{display:block;width:100%;padding:26px 0;font-size:26px;font-weight:700;
-    background:var(--accent);color:var(--accent-ink);border-color:var(--accent);border-radius:8px}
-  #buzzBtn:hover:not(:disabled){background:#961d17}
-  #buzzBtn:disabled{background:#999;border-color:#999;color:#eee;opacity:1}
-  #choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .choice{min-height:64px;font-size:17px;text-align:left;padding:12px 14px;line-height:1.4}
-  .choice .key{color:var(--sub);font-size:13px;margin-right:8px}
-  .choice.correct{background:var(--good);color:#fff;border-color:var(--good);opacity:1}
-  .choice.wrong{background:var(--bad);color:#fff;border-color:var(--bad);opacity:1}
-  .choice.correct .key,.choice.wrong .key{color:#fff}
-  #nextBtn{display:block;width:100%;padding:16px 0;font-size:18px;font-weight:700}
+  #substatus{text-align:center;color:var(--sub);font-size:13.5px;min-height:20px;padding:0 12px}
+  .bottomArea{flex:none;display:flex;flex-direction:column;align-items:center;
+    justify-content:flex-end;padding:6px 16px 18px;min-height:252px}
+  #buzzPoints{font-size:15px;font-weight:700;color:var(--orange-dark);margin-top:2px;min-height:22px}
+  /* 入力枠 */
+  #slots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:16px;min-height:52px}
+  .slot{width:44px;height:52px;border:2px solid #ccc;border-radius:8px;background:#fafafa;
+    display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700}
+  .slot.current{border-color:var(--orange);background:#fff4ec}
+  .slot.filled{border-color:var(--orange);background:#fff;color:var(--ink)}
+  .slot.wrongChar{border-color:var(--bad);background:#fdecea;color:var(--bad)}
+  /* 文字候補 */
+  #candidates{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:min(440px,100%)}
+  .cand{position:relative;height:84px;font-size:36px;font-weight:700;background:#fff;
+    border:2px solid var(--orange);border-radius:12px;color:var(--ink);padding:0}
+  .cand:hover:not(:disabled){background:#fff4ec}
+  .cand:active:not(:disabled){background:#ffe3cf;transform:translateY(2px)}
+  .cand:disabled{opacity:.5;cursor:default}
+  .cand .key{position:absolute;top:4px;left:8px;font-size:11px;color:#bbb;font-weight:400}
+  #timerWrap{width:min(440px,100%);height:7px;background:#eee;border-radius:4px;margin-bottom:14px;
+    overflow:hidden}
+  #timerBar{height:100%;width:100%;background:var(--orange);border-radius:4px}
+  #nextBtn{margin-top:6px}
 
-  /* 結果画面 */
-  #resultScreen h2{text-align:center;font-size:26px;margin:24px 0 16px}
-  table{width:100%;border-collapse:collapse;background:var(--panel)}
-  th,td{border:1px solid var(--line);padding:10px 8px;text-align:center;font-size:16px}
-  th{background:var(--bg);font-size:14px;color:var(--sub)}
-  tr.me td{font-weight:700;background:var(--hl)}
-  .resultBtns{display:flex;gap:8px;margin-top:20px}
-  .resultBtns button{flex:1;padding:16px 0;font-size:17px;font-weight:700}
-  #rematchBtn{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-  #rematchBtn:hover{background:#961d17}
-  #resultBest{text-align:center;color:var(--sub);font-size:14px;margin-top:14px}
-  @media (max-width:480px){
-    .score .pts{font-size:20px}
-    #qbox{min-height:132px;padding:16px}
-    .choice{font-size:15px;min-height:58px}
+  /* ---------- 結果 ---------- */
+  #resultScreen{flex:1;display:flex;flex-direction:column;overflow-y:auto}
+  .resultHeader{background:var(--orange);color:#fff;text-align:center;padding:20px 12px 16px}
+  .resultHeader h2{margin:0;font-size:28px;font-weight:900}
+  .resultBody{padding:20px}
+  table{width:100%;border-collapse:collapse}
+  th,td{border-bottom:1px solid var(--line);padding:12px 8px;text-align:center;font-size:16px}
+  th{font-size:13px;color:var(--sub);border-bottom:2px solid var(--orange)}
+  tr.me td{font-weight:700;background:#fff4ec}
+  #resultBest{text-align:center;color:var(--sub);font-size:14px;margin:16px 0 4px}
+  .resultBtns{display:flex;flex-direction:column;align-items:center}
+  #toTitleBtn{background:#fff;color:var(--orange-dark);border:2px solid var(--orange)}
+  #toTitleBtn:hover{background:#fff4ec}
+  @media (max-width:400px){
+    .player .face{width:40px;height:40px}
+    .slot{width:38px;height:46px;font-size:23px}
+    .cand{height:76px;font-size:32px}
+    .bottomArea{min-height:238px}
   }
 </style>
 </head>
@@ -100,184 +139,201 @@
 <main>
   <!-- タイトル -->
   <section id="titleScreen">
-    <h1>質素な早押しクイズ</h1>
+    <h1>質素な<br>早押しクイズ</h1>
     <p class="lead">あなた vs CPU 3人 ／ 全10問</p>
-    <button id="startBtn">対戦をはじめる</button>
+    <button class="buzzer" id="titleBuzzer" aria-label="対戦をはじめる">
+      <span class="base"></span><span class="top"></span>
+    </button>
+    <button class="wideBtn" id="startBtn">対戦スタート</button>
     <div class="rules">
       <h2>ルール</h2>
       <ul>
         <li>問題文は1文字ずつ表示されます。分かったら早押しボタンを押してください。</li>
-        <li>押した人だけが4択に答えられます。回答時間は5秒です。</li>
-        <li>早く押すほど高得点（10点〜1点）。</li>
-        <li>間違えると、その問題はもう答えられません。問題文の続きから再開します。</li>
+        <li>一番早く押した人だけが回答できます。答えは1文字ずつ、4つの文字候補から選んで入力します。</li>
+        <li>早く押すほど高得点（10点〜1点）。制限時間は10秒です。</li>
+        <li>1文字でも間違えると、その問題はもう答えられません。問題文の続きから再開します。</li>
       </ul>
     </div>
     <p id="bestLine"></p>
     <div class="muteRow"><button id="muteBtn" aria-pressed="false">音：オン</button></div>
-    <span class="version">v1.0.0</span>
+    <span class="version">v1.1.0</span>
   </section>
 
   <!-- ゲーム -->
   <section id="gameScreen" class="hidden">
-    <div class="topbar">
-      <span class="qinfo" id="qInfo">第1問 / 10</span>
-      <span class="genre" id="genreInfo"></span>
-      <button id="quitBtn">やめる</button>
+    <div class="header">
+      <div class="headerRow">
+        <span class="genre" id="genreInfo"></span>
+        <span class="qnum" id="qInfo">Q1</span>
+        <button id="quitBtn">やめる</button>
+      </div>
+      <div id="players"></div>
     </div>
-    <div id="scores"></div>
-    <div id="qbox"><span id="qtext"></span></div>
+    <div class="qarea">
+      <div id="qtext"></div>
+      <div id="atext" class="hidden"></div>
+    </div>
     <p id="status" aria-live="polite"></p>
     <p id="substatus"></p>
-    <div id="timerWrap" class="hidden"><div id="timerBar"></div></div>
-    <button id="buzzBtn">早押し</button>
-    <div id="choices" class="hidden"></div>
-    <button id="nextBtn" class="hidden">次の問題へ</button>
+    <div class="bottomArea">
+      <div id="timerWrap" class="hidden"><div id="timerBar"></div></div>
+      <div id="slots" class="hidden"></div>
+      <div id="candidates" class="hidden"></div>
+      <button class="buzzer small" id="buzzBtn" aria-label="早押し">
+        <span class="base"></span><span class="top"></span>
+      </button>
+      <div id="buzzPoints"></div>
+      <button class="wideBtn hidden" id="nextBtn">次の問題へ</button>
+    </div>
   </section>
 
   <!-- 結果 -->
   <section id="resultScreen" class="hidden">
-    <h2 id="resultTitle">結果</h2>
-    <table>
-      <thead><tr><th>順位</th><th>名前</th><th>得点</th><th>正解</th><th>誤答</th></tr></thead>
-      <tbody id="resultBody"></tbody>
-    </table>
-    <p id="resultBest"></p>
-    <div class="resultBtns">
-      <button id="rematchBtn">もう一度対戦</button>
-      <button id="toTitleBtn">タイトルへ</button>
+    <div class="resultHeader"><h2 id="resultTitle">結果</h2></div>
+    <div class="resultBody">
+      <table>
+        <thead><tr><th>順位</th><th>名前</th><th>得点</th><th>正解</th><th>誤答</th></tr></thead>
+        <tbody id="resultBody"></tbody>
+      </table>
+      <p id="resultBest"></p>
+      <div class="resultBtns">
+        <button class="wideBtn" id="rematchBtn">もう一度対戦</button>
+        <button class="wideBtn" id="toTitleBtn">タイトルへ</button>
+      </div>
     </div>
   </section>
 </main>
 
 <script>
 "use strict";
-/* 問題データ: [ジャンル, 問題文, 正解, 誤答1, 誤答2, 誤答3] */
+/* 問題データ: [ジャンル, 問題文, 表示用の正解, 読み, 入力させる解答（核の部分）] */
 var QUESTIONS = [
-["一般","日本の祝日のうち、5月3日に定められている、国の最高法規の施行を記念する日は何でしょう？","憲法記念日","みどりの日","昭和の日","文化の日"],
-["一般","4年に一度だけ訪れる、2月が29日まである年のことを何と言うでしょう？","うるう年","大の年","閏月","平年"],
-["一般","交差点の信号で、車や歩行者が進んでもよいことを示す色は何色でしょう？","青","黄","赤","白"],
-["一般","日本の通貨の単位で、硬貨には1・5・10・50・100・500の種類があるものは何でしょう？","円","銭","両","ドル"],
-["一般","手紙やはがきを送るときに書く、7桁の数字で住所の地域を表すものは何でしょう？","郵便番号","電話番号","番地","区画番号"],
-["一般","普通自動車の運転免許を取得できるのは、満何歳以上からでしょう？","18歳","16歳","20歳","21歳"],
-["一般","日本で国政選挙に投票できるようになる年齢は、満何歳以上でしょう？","18歳","20歳","16歳","25歳"],
-["一般","2022年の民法改正で18歳に引き下げられた、法律上の大人になる年齢を何と言うでしょう？","成年年齢","選挙年齢","就労年齢","婚姻年齢"],
-["一般","日本の消費税の標準税率は、現在何パーセントでしょう？","10%","8%","5%","15%"],
-["一般","鉛筆などを数えるときに使う「1ダース」は、何本のことでしょう？","12本","10本","6本","24本"],
-["一般","十二支は全部で何種類の動物から成っているでしょう？","12種類","10種類","8種類","14種類"],
-["一般","夏のオリンピックは、何年に一度開催されるでしょう？","4年","2年","3年","5年"],
-["一般","日本の国鳥に指定されている、オスは色鮮やかで尾が長い鳥は何でしょう？","キジ","ツル","ワシ","ハト"],
-["一般","日本で最も多い苗字とされる、鈴木や高橋を上回る苗字は何でしょう？","佐藤","田中","渡辺","山本"],
-["一般","土俵の上で力士同士が押し合い、相手を倒すか土俵の外へ出せば勝ちになる日本の国技は何でしょう？","相撲","柔道","剣道","空手"],
-["一般","9月の第3月曜日に定められている、お年寄りを敬う日本の祝日は何でしょう？","敬老の日","老人の日","勤労感謝の日","成人の日"],
-["一般","5月の第2日曜日に祝われ、カーネーションを贈ることが多い日は何の日でしょう？","母の日","父の日","こどもの日","ひな祭り"],
-["一般","6月の第3日曜日に祝われる、お父さんに感謝を伝える日は何の日でしょう？","父の日","母の日","勤労感謝の日","敬老の日"],
-["一般","100年間の期間を表す言葉で、21世紀のように数える単位は何でしょう？","世紀","年代","紀元","世代"],
-["一般","1年のうち、昼と夜の長さがほぼ等しくなる春と秋の祝日は、春分の日と何でしょう？","秋分の日","夏至","冬至","立秋"],
 
-["地理","標高3776メートルで、日本で最も高い山であり、静岡県と山梨県にまたがる山は何でしょう？","富士山","北岳","槍ヶ岳","白山"],
-["地理","長野県から新潟県へ流れ、日本で最も長い川とされる川は何でしょう？","信濃川","利根川","石狩川","天竜川"],
-["地理","滋賀県の面積の約6分の1を占める、日本で最も大きい湖は何でしょう？","琵琶湖","霞ヶ浦","サロマ湖","猪苗代湖"],
-["地理","北海道の道庁所在地で、雪まつりでも知られる都市はどこでしょう？","札幌市","函館市","旭川市","釧路市"],
-["地理","沖縄県の県庁所在地で、国際通りがにぎわう都市はどこでしょう？","那覇市","沖縄市","石垣市","名護市"],
-["地理","アフリカ大陸の北部に広がる、世界最大級の熱い砂漠は何砂漠でしょう？","サハラ砂漠","ゴビ砂漠","カラハリ砂漠","アラビア砂漠"],
-["地理","アフリカを流れ、地中海に注ぐ、世界で最も長いとされる川は何でしょう？","ナイル川","アマゾン川","ミシシッピ川","コンゴ川"],
-["地理","標高約8848メートルで、ヒマラヤ山脈にある世界最高峰の山は何でしょう？","エベレスト","K2","モンブラン","キリマンジャロ"],
-["地理","地球の表面の約3分の1を占める、世界で最も大きい海洋は何でしょう？","太平洋","大西洋","インド洋","北極海"],
-["地理","日本で最も南にある島で、東京都に属し、サンゴ礁に囲まれた小さな島は何でしょう？","沖ノ鳥島","南鳥島","与那国島","波照間島"],
-["地理","香川県・愛媛県・徳島県・高知県の4県から成る、日本の四つの大きな島の一つは何でしょう？","四国","九州","北海道","本州"],
-["地理","日本で最も大きい島で、東京や大阪などの大都市が集中している島は何でしょう？","本州","北海道","九州","四国"],
-["地理","エッフェル塔がある、フランスの首都はどこでしょう？","パリ","ロンドン","ベルリン","ローマ"],
-["地理","オペラハウスで知られるシドニーではなく、オーストラリアの首都はどこでしょう？","キャンベラ","メルボルン","パース","ブリスベン"],
-["地理","トロントが最大の都市であるカナダで、首都に定められている都市はどこでしょう？","オタワ","バンクーバー","モントリオール","カルガリー"],
-["地理","リオデジャネイロやサンパウロではなく、ブラジルの首都はどこでしょう？","ブラジリア","サルバドール","マナウス","レシフェ"],
-["地理","ヨーロッパの北に位置する島国で、首都レイキャビクを持つ国はどこでしょう？","アイスランド","アイルランド","フィンランド","ノルウェー"],
-["地理","日本列島の西側に広がり、朝鮮半島やロシアと日本を隔てる海は何でしょう？","日本海","東シナ海","オホーツク海","瀬戸内海"],
-["地理","日本で最も面積が大きい都道府県で、県庁所在地は盛岡市である県はどこでしょう？","岩手県","福島県","長野県","新潟県"],
-["地理","赤道の長さはおよそ何万キロメートルでしょう？","約4万km","約1万km","約10万km","約40万km"],
+["一般", "日本の祝日のうち、5月3日に定められている、国の最高法規の施行を記念する日は何でしょう？", "憲法記念日", "けんぽうきねんび", "けんぽうきねんび"],
+["一般", "4年に一度だけ訪れる、2月が29日まである年のことを何と言うでしょう？", "うるう年", "うるうどし", "うるうどし"],
+["一般", "交差点の信号で、車や歩行者が進んでもよいことを示す色は何色でしょう？", "青", "あお", "あお"],
+["一般", "日本の通貨の単位で、硬貨には1・5・10・50・100・500の種類があるものは何でしょう？", "円", "えん", "えん"],
+["一般", "手紙やはがきを送るときに書く、7桁の数字で住所の地域を表すものは何でしょう？", "郵便番号", "ゆうびんばんごう", "ゆうびんばんごう"],
+["一般", "普通自動車の運転免許を取得できるのは、満何歳以上からでしょう？", "18歳", "じゅうはっさい", "18"],
+["一般", "日本で国政選挙に投票できるようになる年齢は、満何歳以上でしょう？", "18歳", "じゅうはっさい", "18"],
+["一般", "2022年の民法改正で18歳に引き下げられた、法律上の大人になる年齢を何と言うでしょう？", "成年年齢", "せいねんねんれい", "せいねんねんれい"],
+["一般", "日本の消費税の標準税率は、現在何パーセントでしょう？", "10%", "じゅっぱーせんと", "10"],
+["一般", "鉛筆などを数えるときに使う「1ダース」は、何本のことでしょう？", "12本", "じゅうにほん", "12"],
+["一般", "十二支は全部で何種類の動物から成っているでしょう？", "12種類", "じゅうにしゅるい", "12"],
+["一般", "夏のオリンピックは、何年に一度開催されるでしょう？", "4年", "よねん", "4"],
+["一般", "日本の国鳥に指定されている、オスは色鮮やかで尾が長い鳥は何でしょう？", "キジ", "キジ", "キジ"],
+["一般", "日本で最も多い苗字とされる、鈴木や高橋を上回る苗字は何でしょう？", "佐藤", "さとう", "さとう"],
+["一般", "土俵の上で力士同士が押し合い、相手を倒すか土俵の外へ出せば勝ちになる日本の国技は何でしょう？", "相撲", "すもう", "すもう"],
+["一般", "9月の第3月曜日に定められている、お年寄りを敬う日本の祝日は何でしょう？", "敬老の日", "けいろうのひ", "けいろうのひ"],
+["一般", "5月の第2日曜日に祝われ、カーネーションを贈ることが多い日は何の日でしょう？", "母の日", "ははのひ", "ははのひ"],
+["一般", "6月の第3日曜日に祝われる、お父さんに感謝を伝える日は何の日でしょう？", "父の日", "ちちのひ", "ちちのひ"],
+["一般", "100年間の期間を表す言葉で、21世紀のように数える単位は何でしょう？", "世紀", "せいき", "せいき"],
+["一般", "1年のうち、昼と夜の長さがほぼ等しくなる春と秋の祝日は、春分の日と何でしょう？", "秋分の日", "しゅうぶんのひ", "しゅうぶんのひ"],
 
-["歴史","十七条の憲法を制定し、法隆寺の建立にも関わった飛鳥時代の皇子は誰でしょう？","聖徳太子","中大兄皇子","蘇我馬子","天智天皇"],
-["歴史","645年に中大兄皇子らが蘇我氏を倒して始めた、政治の大改革を何と言うでしょう？","大化の改新","大宝律令","壬申の乱","建武の新政"],
-["歴史","794年に桓武天皇が都を移し、約400年にわたり日本の中心となった都はどこでしょう？","平安京","平城京","長岡京","藤原京"],
-["歴史","鎌倉に幕府を開き、初代の征夷大将軍となった武士は誰でしょう？","源頼朝","源義経","平清盛","北条時政"],
-["歴史","南北朝の動乱の中で室町幕府を開き、初代将軍となった人物は誰でしょう？","足利尊氏","足利義満","足利義政","新田義貞"],
-["歴史","桶狭間の戦いで今川義元を破り、天下統一へ大きく前進した戦国大名は誰でしょう？","織田信長","豊臣秀吉","徳川家康","武田信玄"],
-["歴史","1600年に行われ、徳川家康が勝利して天下の趨勢を決めた戦いは何でしょう？","関ヶ原の戦い","長篠の戦い","大阪の陣","桶狭間の戦い"],
-["歴史","1603年に徳川家康が江戸に開き、約260年続いた幕府は何幕府でしょう？","江戸幕府","鎌倉幕府","室町幕府","明治政府"],
-["歴史","1868年に元号が改められ、江戸幕府が倒れて新しい政府が始まった出来事を何と言うでしょう？","明治維新","大政奉還","文明開化","廃藩置県"],
-["歴史","1894年に日本と清の間で起こり、下関条約で終わった戦争は何でしょう？","日清戦争","日露戦争","西南戦争","戊辰戦争"],
-["歴史","1904年に始まり、ポーツマス条約で終わった日本とロシアの戦争は何でしょう？","日露戦争","日清戦争","シベリア出兵","満州事変"],
-["歴史","1914年にヨーロッパで始まり、多くの国を巻き込んだ世界規模の戦争は何でしょう？","第一次世界大戦","第二次世界大戦","普仏戦争","クリミア戦争"],
-["歴史","1939年にドイツのポーランド侵攻から始まった世界規模の戦争は何でしょう？","第二次世界大戦","第一次世界大戦","朝鮮戦争","ベトナム戦争"],
-["歴史","1947年5月3日に施行され、国民主権・基本的人権の尊重・平和主義を柱とする日本の最高法規は何でしょう？","日本国憲法","大日本帝国憲法","教育基本法","民法"],
-["歴史","1964年にアジアで初めて開催され、新幹線の開業とも重なった東京の国際スポーツ大会は何でしょう？","東京オリンピック","大阪万博","東京マラソン","アジア競技大会"],
-["歴史","752年に開眼供養が行われた、奈良の東大寺にある巨大な仏像は何でしょう？","奈良の大仏","鎌倉の大仏","牛久大仏","高徳院の大仏"],
-["歴史","奈良県斑鳩町にあり、現存する世界最古の木造建築群とされる寺院は何でしょう？","法隆寺","東大寺","薬師寺","唐招提寺"],
-["歴史","日本に現存する最古の歌集で、約4500首の和歌を収めた書物は何でしょう？","万葉集","古今和歌集","新古今和歌集","小倉百人一首"],
-["歴史","平安時代に紫式部が書いた、光源氏を主人公とする長編物語は何でしょう？","源氏物語","枕草子","竹取物語","平家物語"],
-["歴史","1853年に浦賀へ来航し、日本の開国を求めたアメリカの提督は誰でしょう？","ペリー","ハリス","マッカーサー","シーボルト"],
+["地理", "標高3776メートルで、日本で最も高い山であり、静岡県と山梨県にまたがる山は何でしょう？", "富士山", "ふじさん", "ふじさん"],
+["地理", "長野県から新潟県へ流れ、日本で最も長い川とされる川は何でしょう？", "信濃川", "しなのがわ", "しなのがわ"],
+["地理", "滋賀県の面積の約6分の1を占める、日本で最も大きい湖は何でしょう？", "琵琶湖", "びわこ", "びわこ"],
+["地理", "北海道の道庁所在地で、雪まつりでも知られる都市はどこでしょう？", "札幌市", "さっぽろし", "さっぽろ"],
+["地理", "沖縄県の県庁所在地で、国際通りがにぎわう都市はどこでしょう？", "那覇市", "なはし", "なは"],
+["地理", "アフリカ大陸の北部に広がる、世界最大級の熱い砂漠は何砂漠でしょう？", "サハラ砂漠", "サハラさばく", "サハラ"],
+["地理", "アフリカを流れ、地中海に注ぐ、世界で最も長いとされる川は何でしょう？", "ナイル川", "ナイルがわ", "ナイル"],
+["地理", "標高約8848メートルで、ヒマラヤ山脈にある世界最高峰の山は何でしょう？", "エベレスト", "エベレスト", "エベレスト"],
+["地理", "地球の表面の約3分の1を占める、世界で最も大きい海洋は何でしょう？", "太平洋", "たいへいよう", "たいへいよう"],
+["地理", "日本で最も南にある島で、東京都に属し、サンゴ礁に囲まれた小さな島は何でしょう？", "沖ノ鳥島", "おきのとりしま", "おきのとりしま"],
+["地理", "香川県・愛媛県・徳島県・高知県の4県から成る、日本の四つの大きな島の一つは何でしょう？", "四国", "しこく", "しこく"],
+["地理", "日本で最も大きい島で、東京や大阪などの大都市が集中している島は何でしょう？", "本州", "ほんしゅう", "ほんしゅう"],
+["地理", "エッフェル塔がある、フランスの首都はどこでしょう？", "パリ", "パリ", "パリ"],
+["地理", "オペラハウスで知られるシドニーではなく、オーストラリアの首都はどこでしょう？", "キャンベラ", "キャンベラ", "キャンベラ"],
+["地理", "トロントが最大の都市であるカナダで、首都に定められている都市はどこでしょう？", "オタワ", "オタワ", "オタワ"],
+["地理", "リオデジャネイロやサンパウロではなく、ブラジルの首都はどこでしょう？", "ブラジリア", "ブラジリア", "ブラジリア"],
+["地理", "ヨーロッパの北に位置する島国で、首都レイキャビクを持つ国はどこでしょう？", "アイスランド", "アイスランド", "アイスランド"],
+["地理", "日本列島の西側に広がり、朝鮮半島やロシアと日本を隔てる海は何でしょう？", "日本海", "にほんかい", "にほんかい"],
+["地理", "日本で最も面積が大きい都道府県で、県庁所在地は盛岡市である県はどこでしょう？", "岩手県", "いわてけん", "いわて"],
+["地理", "赤道の長さはおよそ何万キロメートルでしょう？", "約4万km", "よんまんキロメートル", "4"],
 
-["科学","水素原子2個と酸素原子1個から成る、水の化学式は何でしょう？","H2O","CO2","O2","NaCl"],
-["科学","炭素原子1個と酸素原子2個から成り、呼吸で吐き出される気体の化学式は何でしょう？","CO2","CO","CH4","SO2"],
-["科学","真空中の光の速さは、1秒間に約何万キロメートルでしょう？","約30万km","約3万km","約300万km","約340km"],
-["科学","地球が太陽の周りを1周するのにかかる期間は、およそ何日でしょう？","約365日","約30日","約100日","約1000日"],
-["科学","新月から次の新月まで、月の満ち欠けが一巡する期間はおよそ何日でしょう？","約29.5日","約7日","約15日","約60日"],
-["科学","地球の重力加速度は、およそ毎秒毎秒何メートルでしょう？","約9.8m/s²","約1.6m/s²","約3.7m/s²","約24.8m/s²"],
-["科学","標準気圧のもとで、水が沸騰する温度は何度でしょう？","100℃","80℃","90℃","120℃"],
-["科学","植物が光のエネルギーを使って水と二酸化炭素から養分を作り、酸素を出す働きを何と言うでしょう？","光合成","呼吸","蒸散","発酵"],
-["科学","遺伝情報を担い、二重らせん構造を持つ物質をアルファベット3文字で何と言うでしょう？","DNA","RNA","ATP","ADP"],
-["科学","原子の中心にあり、陽子と中性子から成る部分を何と言うでしょう？","原子核","電子殻","分子","イオン"],
-["科学","電流の大きさを表す単位で、記号Aで表されるものは何でしょう？","アンペア","ボルト","ワット","オーム"],
-["科学","力の大きさを表す単位で、記号Nで表されるものは何でしょう？","ニュートン","パスカル","ジュール","ヘルツ"],
-["科学","圧力の単位で、天気予報の気圧にも使われ、記号Paで表されるものは何でしょう？","パスカル","ニュートン","ワット","カロリー"],
-["科学","空気中を伝わる音の速さは、気温15度ほどで1秒間に約何メートルでしょう？","約340m","約150m","約1000m","約30万km"],
-["科学","光が水やガラスに入るとき、境界面で進む向きが変わる現象を何と言うでしょう？","屈折","反射","回折","干渉"],
-["科学","人体で最も大きい臓器で、体全体を覆って体を守っているものは何でしょう？","皮膚","肝臓","肺","心臓"],
-["科学","成人の体にある骨の数は、およそ何個でしょう？","約206個","約106個","約306個","約60個"],
-["科学","血液の中で酸素を運ぶ役割を担い、鉄を含む赤い色素を持つ細胞は何でしょう？","赤血球","白血球","血小板","血しょう"],
-["科学","磁石の北を指す極を何極と言うでしょう？","N極","S極","正極","負極"],
-["科学","太陽系で最も大きい惑星で、表面に大赤斑と呼ばれる模様がある惑星は何でしょう？","木星","土星","海王星","地球"],
+["歴史", "十七条の憲法を制定し、法隆寺の建立にも関わった飛鳥時代の皇子は誰でしょう？", "聖徳太子", "しょうとくたいし", "しょうとくたいし"],
+["歴史", "645年に中大兄皇子らが蘇我氏を倒して始めた、政治の大改革を何と言うでしょう？", "大化の改新", "たいかのかいしん", "たいかのかいしん"],
+["歴史", "794年に桓武天皇が都を移し、約400年にわたり日本の中心となった都はどこでしょう？", "平安京", "へいあんきょう", "へいあんきょう"],
+["歴史", "鎌倉に幕府を開き、初代の征夷大将軍となった武士は誰でしょう？", "源頼朝", "みなもとのよりとも", "よりとも"],
+["歴史", "南北朝の動乱の中で室町幕府を開き、初代将軍となった人物は誰でしょう？", "足利尊氏", "あしかがたかうじ", "あしかがたかうじ"],
+["歴史", "桶狭間の戦いで今川義元を破り、天下統一へ大きく前進した戦国大名は誰でしょう？", "織田信長", "おだのぶなが", "おだのぶなが"],
+["歴史", "1600年に行われ、徳川家康が勝利して天下の趨勢を決めた戦いは何でしょう？", "関ヶ原の戦い", "せきがはらのたたかい", "せきがはら"],
+["歴史", "1603年に徳川家康が江戸に開き、約260年続いた幕府は何幕府でしょう？", "江戸幕府", "えどばくふ", "えどばくふ"],
+["歴史", "1868年に元号が改められ、江戸幕府が倒れて新しい政府が始まった出来事を何と言うでしょう？", "明治維新", "めいじいしん", "めいじいしん"],
+["歴史", "1894年に日本と清の間で起こり、下関条約で終わった戦争は何でしょう？", "日清戦争", "にっしんせんそう", "にっしんせんそう"],
+["歴史", "1904年に始まり、ポーツマス条約で終わった日本とロシアの戦争は何でしょう？", "日露戦争", "にちろせんそう", "にちろせんそう"],
+["歴史", "1914年にヨーロッパで始まり、多くの国を巻き込んだ世界規模の戦争は何でしょう？", "第一次世界大戦", "だいいちじせかいたいせん", "だいいちじ"],
+["歴史", "1939年にドイツのポーランド侵攻から始まった世界規模の戦争は何でしょう？", "第二次世界大戦", "だいにじせかいたいせん", "だいにじ"],
+["歴史", "1947年5月3日に施行され、国民主権・基本的人権の尊重・平和主義を柱とする日本の最高法規は何でしょう？", "日本国憲法", "にほんこくけんぽう", "けんぽう"],
+["歴史", "1964年にアジアで初めて開催され、新幹線の開業とも重なった東京の国際スポーツ大会は何でしょう？", "東京オリンピック", "とうきょうオリンピック", "オリンピック"],
+["歴史", "752年に開眼供養が行われた、奈良の東大寺にある巨大な仏像は何でしょう？", "奈良の大仏", "ならのだいぶつ", "ならのだいぶつ"],
+["歴史", "奈良県斑鳩町にあり、現存する世界最古の木造建築群とされる寺院は何でしょう？", "法隆寺", "ほうりゅうじ", "ほうりゅうじ"],
+["歴史", "日本に現存する最古の歌集で、約4500首の和歌を収めた書物は何でしょう？", "万葉集", "まんようしゅう", "まんようしゅう"],
+["歴史", "平安時代に紫式部が書いた、光源氏を主人公とする長編物語は何でしょう？", "源氏物語", "げんじものがたり", "げんじものがたり"],
+["歴史", "1853年に浦賀へ来航し、日本の開国を求めたアメリカの提督は誰でしょう？", "ペリー", "ペリー", "ペリー"],
 
-["スポーツ","サッカーで、1チームが同時にピッチに出られる選手の数は何人でしょう？","11人","9人","10人","12人"],
-["スポーツ","野球で、守備につく1チームの選手の数は何人でしょう？","9人","10人","8人","11人"],
-["スポーツ","バスケットボールで、1チームがコートに出られる選手の数は何人でしょう？","5人","6人","7人","4人"],
-["スポーツ","バレーボールで、1チームがコートに出られる選手の数は何人でしょう？","6人","5人","7人","8人"],
-["スポーツ","ラグビーユニオンで、1チームがフィールドに出られる選手の数は何人でしょう？","15人","13人","11人","7人"],
-["スポーツ","マラソンの正式な距離は、42キロメートルとあと何メートルでしょう？","195m","100m","500m","1000m"],
-["スポーツ","オリンピックのシンボルである五輪は、全部で何色の輪から成っているでしょう？","5色","4色","6色","3色"],
-["スポーツ","柔道で、相手を勢いよく投げて背中をつけるなどして即座に勝ちが決まる判定は何でしょう？","一本","技あり","有効","指導"],
-["スポーツ","卓球の試合で、1ゲームを取るのに必要な点数は原則何点でしょう？","11点","21点","15点","25点"],
-["スポーツ","バドミントンの試合で、1ゲームを取るのに必要な点数は原則何点でしょう？","21点","11点","15点","25点"],
-["スポーツ","ゴルフで、1ラウンドとして回るホールの数は原則何ホールでしょう？","18ホール","9ホール","12ホール","24ホール"],
-["スポーツ","ボウリングの1ゲームは、全部で何フレームから成っているでしょう？","10フレーム","9フレーム","12フレーム","8フレーム"],
-["スポーツ","相撲の土俵の直径は、およそ何メートルでしょう？","約4.55m","約3m","約6m","約8m"],
-["スポーツ","野球で、打者が3つのストライクを取られてアウトになることを何と言うでしょう？","三振","四球","死球","併殺"],
-["スポーツ","サッカーで、攻撃側の選手が守備側の選手よりゴールに近い位置でパスを受ける反則を何と言うでしょう？","オフサイド","ハンド","ファウルスロー","コーナーキック"],
-["スポーツ","陸上競技の短距離走で、最も短い正式種目として知られる距離は何メートルでしょう？","100m","50m","200m","400m"],
-["スポーツ","水泳で、クロール・背泳ぎ・平泳ぎ・バタフライの4種目を一人で泳ぐ競技を何と言うでしょう？","個人メドレー","フリーリレー","メドレーリレー","自由形"],
-["スポーツ","テニスで、得点が40対40の同点になった状態を何と言うでしょう？","デュース","アドバンテージ","マッチポイント","タイブレーク"],
-["スポーツ","スキーのジャンプ競技で、飛距離と並んで得点の対象になる、空中での姿勢などを評価する点数を何と言うでしょう？","飛型点","距離点","風点","姿勢点"],
-["スポーツ","体操競技で、男子の種目に含まれる、2本の平行な棒の上で演技する器具は何でしょう？","平行棒","平均台","段違い平行棒","あん馬"],
+["科学", "水素原子2個と酸素原子1個から成る、水の化学式は何でしょう？", "H2O", "えいちつーおー", "H2O"],
+["科学", "炭素原子1個と酸素原子2個から成り、呼吸で吐き出される気体の化学式は何でしょう？", "CO2", "しーおーつー", "CO2"],
+["科学", "真空中の光の速さは、1秒間に約何万キロメートルでしょう？", "約30万km", "さんじゅうまんキロメートル", "30"],
+["科学", "地球が太陽の周りを1周するのにかかる期間は、およそ何日でしょう？", "約365日", "さんびゃくろくじゅうごにち", "365"],
+["科学", "新月から次の新月まで、月の満ち欠けが一巡する期間はおよそ何日でしょう？", "約29.5日", "にじゅうきゅうてんごにち", "29.5"],
+["科学", "地球の重力加速度は、およそ毎秒毎秒何メートルでしょう？", "約9.8m/s²", "きゅうてんはち", "9.8"],
+["科学", "標準気圧のもとで、水が沸騰する温度は何度でしょう？", "100℃", "ひゃくど", "100"],
+["科学", "植物が光のエネルギーを使って水と二酸化炭素から養分を作り、酸素を出す働きを何と言うでしょう？", "光合成", "こうごうせい", "こうごうせい"],
+["科学", "遺伝情報を担い、二重らせん構造を持つ物質をアルファベット3文字で何と言うでしょう？", "DNA", "でぃーえぬえー", "DNA"],
+["科学", "原子の中心にあり、陽子と中性子から成る部分を何と言うでしょう？", "原子核", "げんしかく", "げんしかく"],
+["科学", "電流の大きさを表す単位で、記号Aで表されるものは何でしょう？", "アンペア", "アンペア", "アンペア"],
+["科学", "力の大きさを表す単位で、記号Nで表されるものは何でしょう？", "ニュートン", "ニュートン", "ニュートン"],
+["科学", "圧力の単位で、天気予報の気圧にも使われ、記号Paで表されるものは何でしょう？", "パスカル", "パスカル", "パスカル"],
+["科学", "空気中を伝わる音の速さは、気温15度ほどで1秒間に約何メートルでしょう？", "約340m", "さんびゃくよんじゅうメートル", "340"],
+["科学", "光が水やガラスに入るとき、境界面で進む向きが変わる現象を何と言うでしょう？", "屈折", "くっせつ", "くっせつ"],
+["科学", "人体で最も大きい臓器で、体全体を覆って体を守っているものは何でしょう？", "皮膚", "ひふ", "ひふ"],
+["科学", "成人の体にある骨の数は、およそ何個でしょう？", "約206個", "にひゃくろくこ", "206"],
+["科学", "血液の中で酸素を運ぶ役割を担い、鉄を含む赤い色素を持つ細胞は何でしょう？", "赤血球", "せっけっきゅう", "せっけっきゅう"],
+["科学", "磁石の北を指す極を何極と言うでしょう？", "N極", "エヌきょく", "N"],
+["科学", "太陽系で最も大きい惑星で、表面に大赤斑と呼ばれる模様がある惑星は何でしょう？", "木星", "もくせい", "もくせい"],
 
-["言葉","「頭が下がる」とは、相手の行いに感心して何をする気持ちを表す慣用句でしょう？","尊敬する","謝る","眠る","諦める"],
-["言葉","非常に忙しくて、誰にでも手伝ってほしいという意味の慣用句は「何の手も借りたい」でしょう？","猫","犬","猿","鳥"],
-["言葉","仕事の途中で無駄話をして時間を浪費することを、「何を売る」と言うでしょう？","油","塩","水","煙"],
-["言葉","見込みがないと判断して諦めることを、「何を投げる」と言うでしょう？","さじ","筆","石","網"],
-["言葉","一つの行動で二つの利益を得ることを表す四字熟語は「一石何鳥」でしょう？","二鳥","三鳥","一鳥","四鳥"],
-["言葉","何度失敗しても諦めずに立ち上がることを表す言葉は「七転び何起き」でしょう？","八起き","七起き","九起き","十起き"],
-["言葉","辛抱強く続ければいつか成就するという意味のことわざは「石の上にも何年」でしょう？","三年","五年","十年","百年"],
-["言葉","どんな名人でも失敗することがあるという意味のことわざは「弘法も何の誤り」でしょう？","筆","字","墨","紙"],
-["言葉","上手な者でも失敗することがあるという意味のことわざは「何も木から落ちる」でしょう？","猿","猫","鳥","リス"],
-["言葉","小さなものでも積み重なれば大きなものになるという意味のことわざは「塵も積もれば何となる」でしょう？","山","川","海","塔"],
-["言葉","急ぐときほど安全で確実な方法を選ぶべきだという意味のことわざは何でしょう？","急がば回れ","急いては事を仕損じる","善は急げ","思い立ったが吉日"],
-["言葉","一度してしまったことは取り返しがつかないという意味のことわざは「覆水何に返らず」でしょう？","盆","器","川","海"],
-["言葉","一生に一度の出会いを大切にするという意味の四字熟語は何でしょう？","一期一会","一心同体","一石二鳥","一朝一夕"],
-["言葉","自分の行いの結果を自分で受けることを表す四字熟語は何でしょう？","自業自得","自画自賛","自暴自棄","自給自足"],
-["言葉","その場の状況に応じて適切に対応することを表す四字熟語は何でしょう？","臨機応変","臨戦態勢","臨終正念","臨場感"],
-["言葉","「曖昧」という漢字の読み方は何でしょう？","あいまい","あいばい","えいまい","あんまい"],
-["言葉","「挨拶」という漢字の読み方は何でしょう？","あいさつ","あいざつ","えいさつ","あんさつ"],
-["言葉","「顛末」という言葉の意味として最も近いものはどれでしょう？","事の最初から最後までの事情","物事の結末だけ","物事の始まりだけ","うわさ話"],
-["言葉","「忸怩たる思い」の「忸怩」の読み方は何でしょう？","じくじ","にくじ","じゅくじ","ちくじ"],
-["言葉","「敷居が高い」とは本来、どのような意味の慣用句でしょう？","不義理をしてその家に行きにくい","高級で入りにくい","値段が高い","格式が高い"]
+["スポーツ", "サッカーで、1チームが同時にピッチに出られる選手の数は何人でしょう？", "11人", "じゅういちにん", "11"],
+["スポーツ", "野球で、守備につく1チームの選手の数は何人でしょう？", "9人", "きゅうにん", "9"],
+["スポーツ", "バスケットボールで、1チームがコートに出られる選手の数は何人でしょう？", "5人", "ごにん", "5"],
+["スポーツ", "バレーボールで、1チームがコートに出られる選手の数は何人でしょう？", "6人", "ろくにん", "6"],
+["スポーツ", "ラグビーユニオンで、1チームがフィールドに出られる選手の数は何人でしょう？", "15人", "じゅうごにん", "15"],
+["スポーツ", "マラソンの正式な距離は、42キロメートルとあと何メートルでしょう？", "195m", "ひゃくきゅうじゅうごメートル", "195"],
+["スポーツ", "オリンピックのシンボルである五輪は、全部で何色の輪から成っているでしょう？", "5色", "ごしょく", "5"],
+["スポーツ", "柔道で、相手を勢いよく投げて背中をつけるなどして即座に勝ちが決まる判定は何でしょう？", "一本", "いっぽん", "いっぽん"],
+["スポーツ", "卓球の試合で、1ゲームを取るのに必要な点数は原則何点でしょう？", "11点", "じゅういってん", "11"],
+["スポーツ", "バドミントンの試合で、1ゲームを取るのに必要な点数は原則何点でしょう？", "21点", "にじゅういってん", "21"],
+["スポーツ", "ゴルフで、1ラウンドとして回るホールの数は原則何ホールでしょう？", "18ホール", "じゅうはちホール", "18"],
+["スポーツ", "ボウリングの1ゲームは、全部で何フレームから成っているでしょう？", "10フレーム", "じゅっフレーム", "10"],
+["スポーツ", "相撲の土俵の直径は、およそ何メートルでしょう？", "約4.55m", "よんてんごごメートル", "4.55"],
+["スポーツ", "野球で、打者が3つのストライクを取られてアウトになることを何と言うでしょう？", "三振", "さんしん", "さんしん"],
+["スポーツ", "サッカーで、攻撃側の選手が守備側の選手よりゴールに近い位置でパスを受ける反則を何と言うでしょう？", "オフサイド", "オフサイド", "オフサイド"],
+["スポーツ", "陸上競技の短距離走で、最も短い正式種目として知られる距離は何メートルでしょう？", "100m", "ひゃくメートル", "100"],
+["スポーツ", "水泳で、クロール・背泳ぎ・平泳ぎ・バタフライの4種目を一人で泳ぐ競技を何と言うでしょう？", "個人メドレー", "こじんメドレー", "こじんメドレー"],
+["スポーツ", "テニスで、得点が40対40の同点になった状態を何と言うでしょう？", "デュース", "デュース", "デュース"],
+["スポーツ", "スキーのジャンプ競技で、飛距離と並んで得点の対象になる、空中での姿勢などを評価する点数を何と言うでしょう？", "飛型点", "ひけいてん", "ひけいてん"],
+["スポーツ", "体操競技で、男子の種目に含まれる、2本の平行な棒の上で演技する器具は何でしょう？", "平行棒", "へいこうぼう", "へいこうぼう"],
+
+["言葉", "「頭が下がる」とは、相手の行いに感心して何をする気持ちを表す慣用句でしょう？", "尊敬する", "そんけいする", "そんけい"],
+["言葉", "非常に忙しくて、誰にでも手伝ってほしいという意味の慣用句は「何の手も借りたい」でしょう？", "猫", "ねこ", "ねこ"],
+["言葉", "仕事の途中で無駄話をして時間を浪費することを、「何を売る」と言うでしょう？", "油", "あぶら", "あぶら"],
+["言葉", "見込みがないと判断して諦めることを、「何を投げる」と言うでしょう？", "さじ", "さじ", "さじ"],
+["言葉", "一つの行動で二つの利益を得ることを表す四字熟語は「一石何鳥」でしょう？", "二鳥", "にちょう", "に"],
+["言葉", "何度失敗しても諦めずに立ち上がることを表す言葉は「七転び何起き」でしょう？", "八起き", "はちおき", "はち"],
+["言葉", "辛抱強く続ければいつか成就するという意味のことわざは「石の上にも何年」でしょう？", "三年", "さんねん", "さん"],
+["言葉", "どんな名人でも失敗することがあるという意味のことわざは「弘法も何の誤り」でしょう？", "筆", "ふで", "ふで"],
+["言葉", "上手な者でも失敗することがあるという意味のことわざは「何も木から落ちる」でしょう？", "猿", "さる", "さる"],
+["言葉", "小さなものでも積み重なれば大きなものになるという意味のことわざは「塵も積もれば何となる」でしょう？", "山", "やま", "やま"],
+["言葉", "急ぐときほど安全で確実な方法を選ぶべきだという意味のことわざは何でしょう？", "急がば回れ", "いそがばまわれ", "いそがばまわれ"],
+["言葉", "一度してしまったことは取り返しがつかないという意味のことわざは「覆水何に返らず」でしょう？", "盆", "ぼん", "ぼん"],
+["言葉", "一生に一度の出会いを大切にするという意味の四字熟語は何でしょう？", "一期一会", "いちごいちえ", "いちごいちえ"],
+["言葉", "自分の行いの結果を自分で受けることを表す四字熟語は何でしょう？", "自業自得", "じごうじとく", "じごうじとく"],
+["言葉", "その場の状況に応じて適切に対応することを表す四字熟語は何でしょう？", "臨機応変", "りんきおうへん", "りんきおうへん"],
+["言葉", "「曖昧」という漢字の読み方は何でしょう？", "あいまい", "あいまい", "あいまい"],
+["言葉", "「挨拶」という漢字の読み方は何でしょう？", "あいさつ", "あいさつ", "あいさつ"],
+["言葉", "「詳細」という漢字の読み方は何でしょう？", "詳細", "しょうさい", "しょうさい"],
+["言葉", "「忸怩たる思い」の「忸怩」の読み方は何でしょう？", "じくじ", "じくじ", "じくじ"],
+["言葉", "言葉にしなくても、心と心が通じ合うことを表す四字熟語は何でしょう？", "以心伝心", "いしんでんしん", "いしんでんしん"]
 ];
 
 /* CPUの性格: ジャンル適性(0〜1)と反応の速さ */
@@ -286,7 +342,7 @@ var CPU_PROFILES = [
   {name:"CPU B", speed:0.7,  skill:{"科学":0.85,"スポーツ":0.85,"一般":0.6,"地理":0.55,"歴史":0.5,"言葉":0.5}},
   {name:"CPU C", speed:0.55, skill:{"言葉":0.9,"一般":0.8,"歴史":0.65,"地理":0.6,"科学":0.6,"スポーツ":0.45}}
 ];
-var TOTAL_Q = 10, ANSWER_SEC = 5, CHAR_MS = 85, GRACE_MS = 3000;
+var TOTAL_Q = 10, ANSWER_SEC = 10, CHAR_MS = 85, GRACE_MS = 3000;
 
 var $ = function(id){ return document.getElementById(id); };
 var players, deck, qIndex, cur, phase, timers = [], muted = false;
@@ -313,6 +369,7 @@ function beep(freq, dur, type, delay){
   }catch(e){}
 }
 function sndBuzz(){ beep(880,0.18,"square"); }
+function sndTap(){ beep(1320,0.06,"sine"); }
 function sndGood(){ beep(784,0.14,"sine"); beep(1047,0.28,"sine",0.14); }
 function sndBad(){ beep(196,0.35,"sawtooth"); }
 
@@ -327,6 +384,55 @@ function bestText(){
   return b.games ? "自己ベスト：最高 "+b.best+"点 ／ 優勝 "+b.wins+"回 ／ "+b.games+"試合" : "まだ対戦記録はありません。";
 }
 
+/* 文字候補の生成 */
+var POOLS = {
+  hira: "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽぁぃぅぇぉゃゅょっー",
+  kata: "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポァィゥェォャュョッー",
+  digit: "0123456789.",
+  alpha: "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+};
+/* 似た文字のグループ（ダミーに混ぜると紛らわしいもの） */
+var SIMILAR = ["はばぱわ","ひびぴ","ふぶぷ","へべぺ","ほぼぽ","かが行".slice(0,2)+"が","きぎ","くぐ","けげ","こご",
+  "さざ","しじ","すず","せぜ","そぞ","ただ","ちぢ","つづっ","てで","とど",
+  "あぁ","いぃ","うぅ","えぇ","おぉ","やゃ","ゆゅ","よょ","つっ","ねれわ","ぬめ","るろ","んそ",
+  "シッツンソ","クタケ","ワウフ","ヌスメ","ルレロ","ハバパ","ヒビピ","フブプ","ヘベペ","ホボポ",
+  "アァ","イィ","ウゥ","エェ","オォ","ヤャ","ユュ","ヨョ","コユヨ","マム",
+  "069","38","17","25","49","56","OQ0","I1l","E F".replace(" ",""),"MN","UV","BD","CG","PR","SZ2","H2O"];
+function charType(ch){
+  if(/[ぁ-ん]/.test(ch)) return "hira";
+  if(/[ァ-ヶ]/.test(ch)) return "kata";
+  if(/[0-9.]/.test(ch)) return "digit";
+  if(ch === "ー") return "hira";
+  return "alpha";
+}
+/* 長音「ー」は前の文字の文字種に合わせる */
+function charTypeAt(str, pos){
+  if(str[pos] === "ー" && pos > 0) return charType(str[pos-1]);
+  return charType(str[pos]);
+}
+function makeCandidates(ch, type){
+  var pool = POOLS[type || charType(ch)].split("");
+  var decoys = [];
+  /* 似た文字を優先して混ぜる */
+  var sims = [];
+  SIMILAR.forEach(function(g){
+    if(g.indexOf(ch) >= 0) g.split("").forEach(function(c){ if(c !== ch) sims.push(c); });
+  });
+  shuffle(sims);
+  sims.forEach(function(c){
+    if(decoys.length < 2 && decoys.indexOf(c) < 0 && pool.indexOf(c) >= 0) decoys.push(c);
+  });
+  shuffle(pool);
+  pool.forEach(function(c){
+    if(decoys.length < 3 && c !== ch && decoys.indexOf(c) < 0) decoys.push(c);
+  });
+  return shuffle([ch].concat(decoys));
+}
+function decoyChar(ch, type){
+  var pool = POOLS[type || charType(ch)].split("").filter(function(c){ return c !== ch; });
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+
 /* 画面切替 */
 function show(id){
   ["titleScreen","gameScreen","resultScreen"].forEach(function(s){
@@ -334,11 +440,12 @@ function show(id){
   });
 }
 
-function renderScores(){
-  $("scores").innerHTML = players.map(function(p,i){
-    var cls = "score" + (i===0?" me":"") + (p.out?" out":"") + (cur && cur.buzzer===i?" buzzing":"");
-    return '<div class="'+cls+'"><div class="name">'+p.name+(p.out?"（回答権なし）":"")+'</div>'+
-      '<div class="pts">'+p.score+'</div><div class="ox">○'+p.correct+' ×'+p.wrong+'</div></div>';
+function renderPlayers(){
+  $("players").innerHTML = players.map(function(p,i){
+    var cls = "player" + (i===0?" me":"") + (p.out?" out":"") + (cur && cur.buzzer===i?" buzzing":"");
+    var face = p.out ? "×" : (i===0 ? "あ" : p.name.slice(-1));
+    return '<div class="'+cls+'"><div class="face">'+face+'</div>'+
+      '<div class="pname">'+p.name+'</div><div class="pscore">'+p.score+'</div></div>';
   }).join("");
 }
 function setStatus(main, sub, cls){
@@ -362,18 +469,19 @@ function nextQuestion(){
   var q = deck[qIndex];
   players.forEach(function(p){ p.out = false; });
   cur = {
-    genre: q[0], text: q[1], answer: q[2],
-    choices: shuffle([q[2],q[3],q[4],q[5]]),
-    shown: 0, buzzer: -1, cpuTimers: [], finished: false
+    genre: q[0], text: q[1], answer: q[2], reading: q[3], input: q[4],
+    shown: 0, buzzer: -1, points: 10, typed: "", cpuTimers: [], finished: false
   };
-  $("qInfo").textContent = "第"+(qIndex+1)+"問 / "+TOTAL_Q;
-  $("genreInfo").textContent = "ジャンル："+cur.genre;
-  $("choices").classList.add("hidden");
+  $("qInfo").textContent = "Q"+(qIndex+1);
+  $("genreInfo").textContent = cur.genre;
+  $("atext").classList.add("hidden");
   $("nextBtn").classList.add("hidden");
   $("timerWrap").classList.add("hidden");
+  $("slots").classList.add("hidden");
+  $("candidates").classList.add("hidden");
   $("buzzBtn").classList.remove("hidden");
   renderQuestion();
-  renderScores();
+  renderPlayers();
   beginReveal("問題文が表示されます。分かったら早押し！");
 }
 
@@ -382,16 +490,28 @@ function pointsNow(){ return Math.max(1, Math.round(10 - 9*fraction())); }
 
 function renderQuestion(){
   var shown = cur.text.slice(0, cur.shown), rest = cur.text.slice(cur.shown);
-  $("qtext").innerHTML = esc(shown) + '<span class="rest">' + esc(rest) + '</span>';
+  $("qtext").innerHTML = '<span class="qmark">Q.</span> ' + esc(shown) +
+    '<span class="rest">' + esc(rest) + '</span>';
+}
+function revealAnswer(){
+  cur.shown = cur.text.length;
+  renderQuestion();
+  var a = $("atext");
+  a.textContent = "A. " + cur.answer + "（" + cur.reading + "）";
+  a.classList.remove("hidden");
 }
 
 function beginReveal(msg){
   phase = "reveal";
   cur.buzzer = -1;
+  $("slots").classList.add("hidden");
+  $("candidates").classList.add("hidden");
+  $("timerWrap").classList.add("hidden");
+  $("buzzBtn").classList.remove("hidden");
   $("buzzBtn").disabled = players[0].out;
-  $("buzzBtn").textContent = players[0].out ? "回答権なし" : "早押し（今なら "+pointsNow()+"点）";
+  $("buzzPoints").textContent = players[0].out ? "回答権なし" : "今なら "+pointsNow()+"点";
   setStatus(msg||"", "早く押すほど高得点です");
-  renderScores();
+  renderPlayers();
   scheduleCpus();
   revealTick();
 }
@@ -401,11 +521,11 @@ function revealTick(){
   if(cur.shown < cur.text.length){
     cur.shown++;
     renderQuestion();
-    if(!players[0].out) $("buzzBtn").textContent = "早押し（今なら "+pointsNow()+"点）";
+    if(!players[0].out) $("buzzPoints").textContent = "今なら "+pointsNow()+"点";
     later(revealTick, CHAR_MS);
   } else {
     setStatus("問題文は最後まで表示されました", "まもなく終了します");
-    later(function(){ if(phase==="reveal") finishQuestion(-1); }, GRACE_MS);
+    later(function(){ if(phase==="reveal") finishQuestion("誰も正解できませんでした"); }, GRACE_MS);
   }
 }
 
@@ -414,7 +534,6 @@ function scheduleCpus(){
   players.forEach(function(p,i){
     if(i===0 || p.out) return;
     var skill = p.profile.skill[cur.genre] || 0.5;
-    /* 適性と速さが高いほど早い割合で押す。押さないこともある */
     if(Math.random() > 0.35 + skill*0.6) return;
     var mean = 0.92 - skill*0.38 - p.profile.speed*0.18;
     var target = mean + (Math.random()+Math.random()-1)*0.22;
@@ -431,31 +550,56 @@ function buzz(i){
   if(phase !== "reveal" || players[i].out) return;
   phase = "answering";
   cur.buzzer = i;
+  cur.points = pointsNow();
+  cur.typed = "";
   cur.cpuTimers.forEach(clearTimeout); cur.cpuTimers = [];
   clearTimers();
   sndBuzz();
-  renderScores();
+  renderPlayers();
   $("buzzBtn").classList.add("hidden");
+  $("buzzPoints").textContent = "";
+  renderSlots(-1);
   if(i === 0){
-    setStatus("あなたの回答です（"+pointsNow()+"点）", "5秒以内に選んでください");
-    showChoices(true);
+    setStatus("あなたの回答です（"+cur.points+"点）", "文字を選んで答えを入力してください");
+    showCandidates();
     startAnswerTimer();
   } else {
     setStatus(players[i].name+" が押しました", "回答中…");
-    $("choices").classList.add("hidden");
-    later(function(){ cpuAnswer(i); }, 800 + Math.random()*700);
+    $("candidates").classList.add("hidden");
+    later(function(){ cpuType(i); }, 600);
   }
 }
 
-function showChoices(enabled){
-  var box = $("choices");
+/* 入力枠の表示。wrongIndex の位置は赤く表示 */
+function renderSlots(wrongIndex, wrongChar){
+  var box = $("slots");
   box.classList.remove("hidden");
-  box.innerHTML = cur.choices.map(function(c,i){
-    return '<button class="choice" data-i="'+i+'"'+(enabled?"":" disabled")+
-      '><span class="key">'+(i+1)+'</span>'+esc(c)+'</button>';
+  var html = "";
+  for(var k=0;k<cur.input.length;k++){
+    if(k === wrongIndex){
+      html += '<div class="slot wrongChar">'+esc(wrongChar)+'</div>';
+    } else if(k < cur.typed.length){
+      html += '<div class="slot filled">'+esc(cur.typed[k])+'</div>';
+    } else if(k === cur.typed.length && phase === "answering"){
+      html += '<div class="slot current"></div>';
+    } else {
+      html += '<div class="slot"></div>';
+    }
+  }
+  box.innerHTML = html;
+}
+
+function showCandidates(){
+  var ch = cur.input[cur.typed.length];
+  var cands = makeCandidates(ch, charTypeAt(cur.input, cur.typed.length));
+  cur.cands = cands;
+  var box = $("candidates");
+  box.classList.remove("hidden");
+  box.innerHTML = cands.map(function(c,i){
+    return '<button class="cand" data-i="'+i+'"><span class="key">'+(i+1)+'</span>'+esc(c)+'</button>';
   }).join("");
-  Array.prototype.forEach.call(box.querySelectorAll(".choice"), function(btn){
-    btn.addEventListener("click", function(){ playerAnswer(parseInt(btn.dataset.i,10)); });
+  Array.prototype.forEach.call(box.querySelectorAll(".cand"), function(btn){
+    btn.addEventListener("click", function(){ playerPick(parseInt(btn.dataset.i,10)); });
   });
 }
 
@@ -467,50 +611,88 @@ function startAnswerTimer(){
     if(phase !== "answering" || cur.buzzer !== 0) return;
     var left = ANSWER_SEC*1000 - (Date.now()-start);
     $("timerBar").style.width = Math.max(0, left/(ANSWER_SEC*1000)*100)+"%";
-    if(left <= 0){ wrongAnswer(0, "時間切れです"); return; }
+    if(left <= 0){
+      phase = "judging";
+      disableCandidates();
+      wrongAnswer(0, "時間切れです");
+      return;
+    }
     later(tick, 50);
   })();
 }
+function disableCandidates(){
+  Array.prototype.forEach.call($("candidates").querySelectorAll(".cand"), function(b){ b.disabled = true; });
+}
 
-function playerAnswer(i){
+function playerPick(i){
   if(phase !== "answering" || cur.buzzer !== 0) return;
-  clearTimers();
-  $("timerWrap").classList.add("hidden");
-  var btns = $("choices").querySelectorAll(".choice");
-  Array.prototype.forEach.call(btns, function(b){ b.disabled = true; });
-  if(cur.choices[i] === cur.answer){
-    btns[i].classList.add("correct");
-    correctAnswer(0);
+  var ch = cur.cands[i];
+  var expected = cur.input[cur.typed.length];
+  if(ch !== expected){
+    phase = "judging";
+    clearTimers();
+    $("timerWrap").classList.add("hidden");
+    disableCandidates();
+    renderSlots(cur.typed.length, ch);
+    sndBad();
+    later(function(){ wrongAnswer(0, "不正解…"); }, 1000);
+    return;
+  }
+  sndTap();
+  cur.typed += ch;
+  renderSlots(-1);
+  if(cur.typed.length >= cur.input.length){
+    phase = "judging";
+    clearTimers();
+    $("timerWrap").classList.add("hidden");
+    disableCandidates();
+    later(function(){ correctAnswer(0); }, 450);
   } else {
-    btns[i].classList.add("wrong");
-    wrongAnswer(0, "不正解…");
+    showCandidates();
   }
 }
 
-function cpuAnswer(i){
+/* CPUが1文字ずつ入力する様子を表示。確率で途中で間違える */
+function cpuType(i){
   if(phase !== "answering" || cur.buzzer !== i) return;
   var skill = players[i].profile.skill[cur.genre] || 0.5;
-  /* 早く押すほど正答率は下がる */
   var pCorrect = Math.max(0.15, Math.min(0.95, skill*0.75 + fraction()*0.45));
-  if(Math.random() < pCorrect){
-    correctAnswer(i);
-  } else {
-    var wrongs = cur.choices.filter(function(c){ return c !== cur.answer; });
-    var pick = wrongs[Math.floor(Math.random()*wrongs.length)];
-    wrongAnswer(i, players[i].name+" は「"+pick+"」と回答。不正解です");
-  }
+  var willCorrect = Math.random() < pCorrect;
+  var failAt = willCorrect ? -1 : Math.floor(Math.random()*cur.input.length);
+  (function step(){
+    if(phase !== "answering" || cur.buzzer !== i) return;
+    var pos = cur.typed.length;
+    if(pos === failAt){
+      phase = "judging";
+      var wrong = decoyChar(cur.input[pos], charTypeAt(cur.input, pos));
+      renderSlots(pos, wrong);
+      sndBad();
+      later(function(){
+        wrongAnswer(i, players[i].name+" は「"+cur.typed+wrong+"…」と入力。不正解です");
+      }, 1000);
+      return;
+    }
+    cur.typed += cur.input[pos];
+    sndTap();
+    renderSlots(-1);
+    if(cur.typed.length >= cur.input.length){
+      phase = "judging";
+      later(function(){ correctAnswer(i); }, 450);
+      return;
+    }
+    later(step, 380 + Math.random()*320);
+  })();
 }
 
 function correctAnswer(i){
   phase = "done";
   clearTimers();
-  var pts = pointsNow();
-  players[i].score += pts;
+  players[i].score += cur.points;
   players[i].correct++;
   sndGood();
-  setStatus((i===0?"正解！":players[i].name+" 正解！")+" +"+pts+"点",
-    "答えは「"+cur.answer+"」でした", "good");
-  renderScores();
+  revealAnswer();
+  setStatus((i===0?"正解！":players[i].name+" 正解！")+" +"+cur.points+"点", "", "good");
+  renderPlayers();
   showNext();
 }
 
@@ -520,35 +702,33 @@ function wrongAnswer(i, msg){
   $("timerWrap").classList.add("hidden");
   players[i].wrong++;
   players[i].out = true;
-  sndBad();
-  renderScores();
+  cur.buzzer = -1;
+  renderPlayers();
   if(players.every(function(p){ return p.out; })){
-    finishQuestion(-1, msg);
+    finishQuestion(msg);
     return;
   }
   setStatus(msg, "問題文の続きから再開します", "bad");
-  $("choices").classList.add("hidden");
-  $("buzzBtn").classList.remove("hidden");
-  $("buzzBtn").disabled = true;
-  later(function(){ if(!cur.finished) beginReveal("再開します。分かったら早押し！"); }, 1400);
+  later(function(){ if(!cur.finished) beginReveal("再開します。分かったら早押し！"); }, 1500);
 }
 
-function finishQuestion(winner, msg){
+function finishQuestion(msg){
   phase = "done";
   cur.finished = true;
   clearTimers();
   $("timerWrap").classList.add("hidden");
-  $("buzzBtn").classList.add("hidden");
-  $("choices").classList.add("hidden");
-  setStatus(msg ? msg : "誰も正解できませんでした",
-    "答えは「"+cur.answer+"」でした", "bad");
-  renderScores();
+  $("candidates").classList.add("hidden");
+  revealAnswer();
+  setStatus(msg, "", "bad");
+  renderPlayers();
   showNext();
 }
 
 function showNext(){
   cur.finished = true;
   $("buzzBtn").classList.add("hidden");
+  $("buzzPoints").textContent = "";
+  $("candidates").classList.add("hidden");
   var btn = $("nextBtn");
   btn.textContent = (qIndex+1 >= TOTAL_Q) ? "結果を見る" : "次の問題へ";
   btn.classList.remove("hidden");
@@ -588,6 +768,7 @@ function showResult(){
 }
 
 $("startBtn").addEventListener("click", startMatch);
+$("titleBuzzer").addEventListener("click", startMatch);
 $("rematchBtn").addEventListener("click", startMatch);
 $("toTitleBtn").addEventListener("click", function(){
   $("bestLine").textContent = bestText(); show("titleScreen");
@@ -610,7 +791,7 @@ document.addEventListener("keydown", function(e){
     if(phase === "reveal") buzz(0);
   } else if(phase === "answering" && cur && cur.buzzer === 0){
     var n = parseInt(e.key, 10);
-    if(n >= 1 && n <= 4) playerAnswer(n-1);
+    if(n >= 1 && n <= 4) playerPick(n-1);
   }
 });
 $("bestLine").textContent = bestText();
