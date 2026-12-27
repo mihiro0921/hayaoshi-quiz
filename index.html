@@ -73,8 +73,10 @@
   .header{background:var(--navy);color:#fff;flex:none;
     padding:calc(3px + env(safe-area-inset-top,0px)) 12px 5px}
   .headerRow{display:flex;align-items:center;justify-content:flex-end;min-height:20px}
-  #quitBtn{min-width:84px;text-align:right;background:none;border:none;color:#fff;
-    font-size:12px;padding:2px 0;opacity:.92}
+  #pauseBtn{background:none;border:none;color:#fff;padding:4px 2px 4px 14px;
+    display:flex;align-items:center;opacity:.95}
+  .pauseBars{display:flex;gap:5px}
+  .pauseBars span{display:block;width:5px;height:16px;background:#fff;border-radius:2px}
   #players{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin-top:1px}
   .player{text-align:center;padding:2px 2px 1px;border-radius:8px}
   .player .face{width:36px;height:36px;margin:0 auto;border-radius:50%;
@@ -184,7 +186,7 @@
   @keyframes judgePop{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}
     60%{transform:translate(-50%,-50%) scale(1.15);opacity:1}
     100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
-  #countdownNum{position:absolute;right:16px;top:0;min-width:38px;text-align:center;
+  #countdownNum{position:absolute;right:14px;top:8px;min-width:38px;text-align:center;
     font-size:36px;font-weight:900;line-height:1;color:var(--amber-dark);z-index:2}
   #countdownNum.urgent{color:var(--bad)}
   /* 回答ウィンドウ: 中央に固定幅・固定行高で、押した順に上から1人1行 */
@@ -254,6 +256,29 @@
     white-space:nowrap;overflow:hidden}
   .reachLeft{margin-top:2px;font-size:15px;font-weight:900;color:var(--bad);
     white-space:nowrap}
+  /* 自分の回答入力ウィンドウ: 画面中央に表示し、問題文をやや読みづらくする */
+  #inputWindow{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    z-index:5;width:min(430px,calc(100% - 28px));min-height:118px;background:#fff;
+    border:2px solid var(--navy);border-radius:14px;
+    box-shadow:0 14px 36px rgba(0,0,0,.22);pointer-events:none;
+    display:flex;align-items:center;justify-content:center;padding:18px 56px}
+  /* 一時停止ウィンドウ: 表示中もゲームは進行する */
+  #pauseOverlay{position:absolute;inset:0;z-index:10;background:rgba(15,37,54,.5);
+    display:flex;align-items:center;justify-content:center;padding:20px}
+  .pauseCard{position:relative;width:min(340px,100%);background:#fff;
+    border:2px solid var(--navy);border-radius:14px;padding:26px 22px 22px;
+    box-shadow:0 18px 44px rgba(0,0,0,.3);text-align:center}
+  .pauseCard h2{margin:0 0 18px;font-size:20px;font-weight:900;color:var(--navy)}
+  .pauseCard .pauseMsg{margin:4px 0 20px;font-size:17px;font-weight:700;line-height:1.6}
+  .pauseBtn{display:block;width:100%;padding:14px 0;font-size:17px;font-weight:700;
+    color:#fff;background:var(--navy);border:none;border-radius:10px;margin-top:12px}
+  .pauseBtn:active{transform:translateY(2px)}
+  .pauseBtn.sub{background:#fff;color:var(--navy-dark);border:2px solid var(--navy)}
+  .pauseBtnRow{display:flex;gap:12px}
+  .pauseBtnRow .pauseBtn{flex:1;margin-top:0}
+  #pauseClose{position:absolute;top:8px;right:8px;width:36px;height:36px;
+    background:none;border:none;font-size:20px;font-weight:900;color:var(--sub);
+    line-height:1;padding:0}
   @media (max-width:400px){
     .player .faceWrap{width:34px;height:34px}
     .cand{height:76px;font-size:32px}
@@ -285,14 +310,14 @@
       <button id="privacyLink">プライバシーポリシー</button>
       <button id="termsLink">利用規約</button>
     </nav>
-    <span class="version">v4.5.0</span>
+    <span class="version">v4.6.0</span>
   </section>
 
   <!-- ゲーム -->
   <section id="gameScreen" class="hidden">
     <div class="header">
       <div class="headerRow">
-        <button id="quitBtn">やめる</button>
+        <button id="pauseBtn" aria-label="一時停止"><span class="pauseBars" aria-hidden="true"><span></span><span></span></span></button>
       </div>
       <div id="players"></div>
     </div>
@@ -302,9 +327,11 @@
       <div id="atext" class="hidden"></div>
     </div>
     <div id="answerArea">
+      <div id="judgeMark" class="hidden"></div>
+    </div>
+    <div id="inputWindow" class="hidden">
       <div id="countdownNum" class="hidden" aria-hidden="true"></div>
       <div id="typedText" aria-live="polite"></div>
-      <div id="judgeMark" class="hidden"></div>
     </div>
     <div class="bottomArea">
       <div id="candidates" class="hidden"></div>
@@ -313,11 +340,33 @@
       </button>
     </div>
     <div id="answerWindow" class="hidden" aria-live="polite"></div>
+    <div id="pauseOverlay" class="hidden">
+      <div class="pauseCard" role="dialog" aria-modal="true" aria-label="一時停止">
+        <button id="pauseClose" aria-label="閉じる">✕</button>
+        <div id="pauseMain">
+          <h2>一時停止</h2>
+          <button class="pauseBtn" id="pauseSettingsBtn">設定</button>
+          <button class="pauseBtn sub" id="pauseQuitBtn">ゲームから退出</button>
+        </div>
+        <div id="pauseSettings" class="hidden">
+          <h2>設定</h2>
+          <button class="pauseBtn" id="pauseSoundBtn" aria-pressed="false">音：オン</button>
+          <button class="pauseBtn sub" id="pauseSettingsBack">戻る</button>
+        </div>
+        <div id="pauseConfirm" class="hidden">
+          <p class="pauseMsg">ゲームから退出しますか？</p>
+          <div class="pauseBtnRow">
+            <button class="pauseBtn" id="pauseQuitYes">はい</button>
+            <button class="pauseBtn sub" id="pauseQuitNo">いいえ</button>
+          </div>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- 結果 -->
   <section id="resultScreen" class="hidden">
-    <div class="resultHeader"><h2 id="resultTitle">結果</h2></div>
+    <div class="resultHeader"><h2 id="resultTitle">結果発表</h2></div>
     <div class="resultBody">
       <div id="resultList"></div>
       <div class="resultBtns">
@@ -1904,6 +1953,8 @@ function startMatch(m){
       return {name:c.name,score:0,correct:0,wrong:0,disqualified:false,profile:c,buzzFractions:[]};
     }));
   displayOrder = players.map(function(p,i){ return i; });
+  closePause();
+  $("inputWindow").classList.add("hidden");
   deck = shuffle(QUESTIONS.slice());
   deckPos = 0; lastQKey = null; qNum = 0;
   show("gameScreen");
@@ -1980,6 +2031,7 @@ function nextQuestion(sudden){
   $("countdownNum").classList.add("hidden");
   $("answerWindow").classList.add("hidden");
   $("answerWindow").innerHTML = "";
+  $("inputWindow").classList.add("hidden");
   $("qIntro").classList.add("hidden");
   hideJudgeMark();
   renderAnswerArea();
@@ -2360,7 +2412,8 @@ function renderWindow(){
   }).join("");
   box.classList.remove("hidden");
 }
-/* 中央の回答欄は自分の回答中だけ自分の入力を表示する。
+/* 自分の回答中は画面中央の入力ウィンドウに入力文字を表示する。
+   回答が終わったらウィンドウを閉じる。
    他プレイヤーの回答は回答ウィンドウで見る。 */
 function renderAnswerArea(){
   if(!cur) return;
@@ -2368,8 +2421,10 @@ function renderAnswerArea(){
   var sess = ownSession();
   if(sess && sess.state === "answering" && !cur.finished && !cur.ending){
     typedEl.innerHTML = esc(sess.typed) + '<span class="typeCursor">▌</span>';
+    $("inputWindow").classList.remove("hidden");
   } else {
     typedEl.innerHTML = "";
+    $("inputWindow").classList.add("hidden");
   }
   renderWindow();
 }
@@ -2723,13 +2778,10 @@ function finishMatch(champion, reason, sdLosers){
   if(cur) cur.finished = true;
   var ranked = rankPlayers(champion, sdLosers || []);
   var champIdx = champion >= 0 ? champion : ranked[0].i;
-  var myRank = ranked.filter(function(r){ return r.i === 0; })[0].rank;
-  if(champIdx === 0 && !players[0].disqualified){
-    $("resultTitle").textContent = "優勝";
-  } else {
-    $("resultTitle").textContent = players[champIdx].name+"の優勝";
-  }
+  $("resultTitle").textContent = "結果発表";
   hideReachWindow();
+  closePause();
+  $("inputWindow").classList.add("hidden");
   $("qIntro").classList.add("hidden");
   var rows = ranked;
   if(mode === 2){
@@ -2767,6 +2819,8 @@ function finishMatch(champion, reason, sdLosers){
 function toTitle(){
   stopTimerSE();
   clearTimers();
+  closePause();
+  $("inputWindow").classList.add("hidden");
   $("answerWindow").classList.add("hidden");
   hideReachWindow();
   buzzPointerHeld = false;
@@ -2784,7 +2838,41 @@ $("start2Btn").addEventListener("click", function(){ startMatch(2); });
 $("titleBuzzer").addEventListener("click", function(){ startMatch(4); });
 $("rematchBtn").addEventListener("click", function(){ startMatch(mode); });
 $("toTitleBtn").addEventListener("click", toTitle);
-$("quitBtn").addEventListener("click", toTitle);
+/* 一時停止ウィンドウ。表示中もタイマーは止めず、ゲームは進行する */
+function showPauseView(id){
+  ["pauseMain","pauseSettings","pauseConfirm"].forEach(function(v){
+    $(v).classList.toggle("hidden", v!==id);
+  });
+}
+function openPause(){
+  showPauseView("pauseMain");
+  $("pauseOverlay").classList.remove("hidden");
+}
+function closePause(){
+  $("pauseOverlay").classList.add("hidden");
+  showPauseView("pauseMain");
+}
+$("pauseBtn").addEventListener("click", function(){ this.blur(); openPause(); });
+$("pauseClose").addEventListener("click", closePause);
+$("pauseOverlay").addEventListener("click", function(e){
+  if(e.target === this) closePause();
+});
+$("pauseSettingsBtn").addEventListener("click", function(){
+  showPauseView("pauseSettings");
+});
+$("pauseSettingsBack").addEventListener("click", function(){
+  showPauseView("pauseMain");
+});
+$("pauseQuitBtn").addEventListener("click", function(){
+  showPauseView("pauseConfirm");
+});
+$("pauseQuitNo").addEventListener("click", function(){
+  showPauseView("pauseMain");
+});
+$("pauseQuitYes").addEventListener("click", function(){
+  closePause();
+  toTitle();
+});
 $("buzzBtn").addEventListener("click", function(){
   buzzPointerHeld = false;
   buzz(0);
@@ -2812,12 +2900,16 @@ document.addEventListener("pointercancel", releaseBuzzPointer);
 /* 対戦画面では上下スワイプでスクロール／引っ張られないようにする */
 $("gameScreen").addEventListener("touchmove", function(e){ e.preventDefault(); },
   {passive:false});
-$("muteBtn").addEventListener("click", function(){
-  muted = !muted;
+function setMuted(v){
+  muted = v;
   if(muted) stopTimerSE();
-  this.textContent = muted ? "音：オフ" : "音：オン";
-  this.setAttribute("aria-pressed", muted ? "true" : "false");
-});
+  ["muteBtn","pauseSoundBtn"].forEach(function(id){
+    $(id).textContent = muted ? "音：オフ" : "音：オン";
+    $(id).setAttribute("aria-pressed", muted ? "true" : "false");
+  });
+}
+$("muteBtn").addEventListener("click", function(){ setMuted(!muted); });
+$("pauseSoundBtn").addEventListener("click", function(){ setMuted(!muted); });
 /* プライバシーポリシー／利用規約オーバーレイ */
 function openPolicy(which){
   $("privacyBody").classList.toggle("hidden", which !== "privacy");
@@ -2840,6 +2932,10 @@ document.addEventListener("keydown", function(e){
     return;
   }
   if($("gameScreen").classList.contains("hidden")) return;
+  if(!$("pauseOverlay").classList.contains("hidden")){
+    if(e.code === "Escape") closePause();
+    return;
+  }
   if(e.repeat) return;
   if(e.code === "Space" || e.code === "Enter"){
     e.preventDefault();
