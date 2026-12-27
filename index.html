@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#16324a">
-<meta name="description" content="全1,120問の早押しクイズ。問題文が表示される途中で押して、文字候補から答えを選ぶ4人対戦・1対1対戦がブラウザで遊べます。">
+<meta name="description" content="全1,120問の早押しクイズ。問題文が表示される途中で押して、文字候補から答えを選ぶ4人で対戦・1対1で対戦がブラウザで遊べます。">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -232,12 +232,12 @@
   <!-- タイトル -->
   <section id="titleScreen">
     <h1>早押しクイズ</h1>
-    <button class="buzzer" id="titleBuzzer" aria-label="4人対戦をはじめる">
+    <button class="buzzer" id="titleBuzzer" aria-label="4人で対戦をはじめる">
       <span class="base"></span><span class="top"></span>
     </button>
     <div class="modeBtns">
-      <button class="wideBtn" id="start4Btn">4人対戦</button>
-      <button class="wideBtn" id="start2Btn">1対1対戦</button>
+      <button class="wideBtn" id="start4Btn">4人で対戦</button>
+      <button class="wideBtn" id="start2Btn">1対1で対戦</button>
     </div>
     <div class="muteRow"><button id="muteBtn" aria-pressed="false">音：オン</button></div>
     <!-- 広告枠（タイトル画面）: ここに広告コードを貼る -->
@@ -247,7 +247,7 @@
       <button id="privacyLink">プライバシーポリシー</button>
       <button id="termsLink">利用規約</button>
     </nav>
-    <span class="version">v4.4.1</span>
+    <span class="version">v4.4.2</span>
   </section>
 
   <!-- ゲーム -->
@@ -1685,8 +1685,8 @@ function loadBestAll(){
 function saveBestAll(b){ try{ localStorage.setItem("shisso-quiz-best-v2", JSON.stringify(b)); }catch(e){} }
 function bestText(){
   var b = loadBestAll(), parts = [];
-  if(b["4"].games) parts.push("4人対戦："+b["4"].games+"試合・優勝"+b["4"].wins+"回");
-  if(b["2"].games) parts.push("1対1対戦："+b["2"].games+"試合・優勝"+b["2"].wins+"回");
+  if(b["4"].games) parts.push("4人で対戦："+b["4"].games+"試合・優勝"+b["4"].wins+"回");
+  if(b["2"].games) parts.push("1対1で対戦："+b["2"].games+"試合・優勝"+b["2"].wins+"回");
   return parts.length ? parts.join(" ／ ") : "まだ対戦記録はありません。";
 }
 
@@ -2636,7 +2636,7 @@ function finishMatch(champion, reason, sdLosers){
   b[String(mode)].games++;
   if(champIdx === 0 && !players[0].disqualified) b[String(mode)].wins++;
   saveBestAll(b);
-  $("rematchBtn").textContent = mode === 4 ? "もう一度4人対戦" : "もう一度1対1対戦";
+  $("rematchBtn").textContent = mode === 4 ? "もう一度4人で対戦" : "もう一度1対1で対戦";
   show("resultScreen");
 }
 
