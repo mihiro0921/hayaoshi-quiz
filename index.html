@@ -216,6 +216,21 @@
     pointer-events:none;text-align:center;padding:20px}
   #qIntroSub{font-size:22px;font-weight:900;color:var(--bad);letter-spacing:.3em;min-height:30px}
   #qIntroMain{font-size:clamp(52px,16vw,76px);font-weight:900;color:var(--navy);line-height:1.2}
+  .wideBtn.subBtn{background:#fff;color:var(--navy-dark);border:2px solid var(--navy)}
+  /* ---------- 戦績 ---------- */
+  #statsScreen{flex:1;display:flex;flex-direction:column;overflow-y:auto}
+  .statsBody{padding:8px 20px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .statsMode{padding:14px 0 6px;border-bottom:2px solid var(--line)}
+  .statsMode h3{margin:0 0 6px;font-size:20px;font-weight:900;color:var(--navy)}
+  .statsRow{display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+    padding:7px 2px;border-bottom:1px solid var(--line);font-size:16px}
+  .statsRow .statsLabel{color:var(--sub);font-weight:700}
+  .statsRow .statsValue{font-weight:900;white-space:nowrap}
+  .statsRow .statsCount{color:var(--sub);font-size:13px;font-weight:700}
+  .statsSubhead{margin:16px 0 2px;font-size:15px;font-weight:900;color:var(--navy)}
+  .statsGrid{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}
+  .statsGrid .statsRow{font-size:15px}
+  .statsBtns{display:flex;flex-direction:column;align-items:center;padding-top:8px}
   /* ---------- フッター・広告枠・ポリシー ---------- */
   .adSlot{width:min(468px,100%);min-height:90px;margin:18px auto 0;flex:none}
   #titleScreen .adSlot{margin-top:auto;padding-top:18px}
@@ -328,12 +343,13 @@
   <!-- タイトル -->
   <section id="titleScreen">
     <h1>早押しクイズ</h1>
-    <button class="buzzer" id="titleBuzzer" aria-label="4人で対戦をはじめる">
+    <button class="buzzer" id="titleBuzzer" aria-label="早押しボタン">
       <span class="base"></span><span class="top"></span>
     </button>
     <div class="modeBtns">
       <button class="wideBtn" id="start4Btn">4人で対戦</button>
       <button class="wideBtn" id="start2Btn">1対1で対戦</button>
+      <button class="wideBtn subBtn" id="statsBtn">戦績</button>
     </div>
     <div class="muteRow"><button id="muteBtn" aria-pressed="false">音：オン</button></div>
     <!-- 広告枠（タイトル画面）: ここに広告コードを貼る -->
@@ -343,7 +359,7 @@
       <button id="privacyLink">プライバシーポリシー</button>
       <button id="termsLink">利用規約</button>
     </nav>
-    <span class="version">v4.6.1</span>
+    <span class="version">v4.7.0</span>
   </section>
 
   <!-- ゲーム -->
@@ -411,6 +427,17 @@
     </div>
   </section>
 
+  <!-- 戦績 -->
+  <section id="statsScreen" class="hidden">
+    <div class="resultHeader"><h2>戦績</h2></div>
+    <div class="statsBody">
+      <div id="statsList"></div>
+      <div class="statsBtns">
+        <button class="wideBtn subBtn" id="statsBackBtn">タイトルへ</button>
+      </div>
+    </div>
+  </section>
+
   <!-- プライバシーポリシー／利用規約 -->
   <div id="policyOverlay" class="hidden">
     <div class="policyCard" role="dialog" aria-modal="true" aria-labelledby="policyTitle">
@@ -422,7 +449,7 @@
         <article id="privacyBody">
           <p>本サイト「早押しクイズ」（以下「本サイト」）における情報の取り扱いについて定めます。</p>
           <h3>個人情報の取得について</h3>
-          <p>本サイトは、氏名・住所・メールアドレス等の個人情報を取得しません。対戦記録（試合数・優勝回数）はお使いの端末のブラウザ内にのみ保存され、外部へ送信されることはありません。</p>
+          <p>本サイトは、氏名・住所・メールアドレス等の個人情報を取得しません。対戦記録（試合数・順位・正答率など）はお使いの端末のブラウザ内にのみ保存され、外部へ送信されることはありません。</p>
           <h3>広告配信について</h3>
           <p>本サイトでは、Google AdSense等の第三者配信事業者が提供する広告サービスを利用する場合があります。これらの事業者は、利用者の興味に応じた広告を表示するため、Cookieを使用して本サイトや他のサイトへのアクセス情報を利用することがあります。Cookieにより取得される情報には、氏名・住所・メールアドレス・電話番号など個人を特定できる情報は含まれません。</p>
           <p>Cookieの使用は、ブラウザの設定により無効にできます。また、Googleが広告配信に使用するCookieについては、<a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer">Googleの広告設定</a>からパーソナライズ広告を無効にできます。詳しくは<a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener noreferrer">Googleの広告に関するポリシー</a>をご覧ください。</p>
@@ -1676,11 +1703,14 @@ function rankPlayers(champion, sdLosers){
       (mode === 4 ? remainingWrong(b.p)-remainingWrong(a.p) : 0) ||
       b.p.correct-a.p.correct || a.i-b.i;
   });
+  /* 同点かつ残機数も同じなら同順位。次の順位は人数分飛ばさず1つ下げる
+     （例: 2位が2人いて、その下は3位） */
   var rank = 0, prevKey = null;
-  arr.forEach(function(r, idx){
+  arr.forEach(function(r){
     var key = group(r)+"|"+r.p.score+"|"+(mode === 4 ? remainingWrong(r.p) : 0);
-    if(key !== prevKey){ rank = idx+1; prevKey = key; }
-    r.rank = rank;
+    if(key !== prevKey){ rank++; prevKey = key; }
+    /* 失格者は最下位（サドンデス敗者は除く） */
+    r.rank = (mode === 4 && group(r) === 3) ? 4 : rank;
   });
   return arr;
 }
@@ -1813,21 +1843,128 @@ function sndQuestion(){ playSE("question"); }
 /* リーチSE（リーチウィンドウ表示のタイミングで鳴らす） */
 function sndReach(){ playSE("reach"); }
 
-/* 自己ベスト（モード別に試合数・優勝回数） */
-function loadBestAll(){
-  var empty = {"4":{games:0,wins:0}, "2":{games:0,wins:0}};
+/* 戦績（モード別）。旧データ（試合数・優勝回数のみ）もそのまま読み、
+   順位・正答率・連勝の内訳は記録が始まった分から積み上げる */
+var GENRES = ["一般","地理","歴史","科学","スポーツ","言葉","芸術","音楽","食べ物","自然"];
+function statsNum(v){
+  v = Math.floor(Number(v));
+  return (isFinite(v) && v > 0) ? v : 0;
+}
+function emptyModeStats(){
+  return {games:0, wins:0, ranks:{}, curStreak:0, bestStreak:0,
+    answers:{correct:0, total:0}, genres:{}};
+}
+function normalizeModeStats(src){
+  var out = emptyModeStats();
+  if(!src || typeof src !== "object") return out;
+  out.games = statsNum(src.games);
+  out.wins = statsNum(src.wins);
+  out.curStreak = statsNum(src.curStreak);
+  out.bestStreak = Math.max(statsNum(src.bestStreak), out.curStreak);
+  if(src.ranks && typeof src.ranks === "object"){
+    ["1","2","3","4"].forEach(function(r){ out.ranks[r] = statsNum(src.ranks[r]); });
+  }
+  if(src.answers && typeof src.answers === "object"){
+    out.answers.total = statsNum(src.answers.total);
+    out.answers.correct = Math.min(statsNum(src.answers.correct), out.answers.total);
+  }
+  if(src.genres && typeof src.genres === "object"){
+    GENRES.forEach(function(g){
+      var gs = src.genres[g];
+      if(gs && typeof gs === "object"){
+        var total = statsNum(gs.total);
+        out.genres[g] = {correct:Math.min(statsNum(gs.correct), total), total:total};
+      }
+    });
+  }
+  return out;
+}
+function loadStats(){
+  var out = {"4":emptyModeStats(), "2":emptyModeStats()};
   try{
     var b = JSON.parse(localStorage.getItem("shisso-quiz-best-v2"));
-    if(b && b["4"] && b["2"]) return b;
+    if(b && typeof b === "object"){
+      out["4"] = normalizeModeStats(b["4"]);
+      out["2"] = normalizeModeStats(b["2"]);
+    }
   }catch(e){}
-  return empty;
+  return out;
 }
-function saveBestAll(b){ try{ localStorage.setItem("shisso-quiz-best-v2", JSON.stringify(b)); }catch(e){} }
-function bestText(){
-  var b = loadBestAll(), parts = [];
-  if(b["4"].games) parts.push("4人で対戦："+b["4"].games+"試合・優勝"+b["4"].wins+"回");
-  if(b["2"].games) parts.push("1対1で対戦："+b["2"].games+"試合・優勝"+b["2"].wins+"回");
-  return parts.length ? parts.join(" ／ ") : "まだ対戦記録はありません。";
+function saveStats(b){
+  try{ localStorage.setItem("shisso-quiz-best-v2", JSON.stringify(b)); }catch(e){}
+}
+/* 自分が回答した問題だけを数える（タイムアウトは誤答、押さなかった問題は含めない） */
+function recordAnswerStats(genre, isCorrect){
+  var b = loadStats(), st = b[String(mode)];
+  st.answers.total++;
+  if(isCorrect) st.answers.correct++;
+  if(GENRES.indexOf(genre) >= 0){
+    if(!st.genres[genre]) st.genres[genre] = {correct:0, total:0};
+    st.genres[genre].total++;
+    if(isCorrect) st.genres[genre].correct++;
+  }
+  saveStats(b);
+}
+/* 試合の記録。rankは最終順位（1対1は勝ち=1、負け=2）、
+   連勝は試合の勝ち（4人対戦は1位、1対1は勝ち）の連続で数える */
+var matchRecorded = false;
+function recordMatchStats(rank, isWin){
+  if(matchRecorded) return;
+  matchRecorded = true;
+  var b = loadStats(), st = b[String(mode)];
+  st.games++;
+  if(isWin) st.wins++;
+  st.ranks[String(rank)] = statsNum(st.ranks[String(rank)]) + 1;
+  if(isWin){
+    st.curStreak++;
+    if(st.curStreak > st.bestStreak) st.bestStreak = st.curStreak;
+  } else {
+    st.curStreak = 0;
+  }
+  saveStats(b);
+}
+function pctText(correct, total){
+  if(!total) return "-";
+  return (Math.round(correct/total*1000)/10).toFixed(1)+"%";
+}
+function statsModeHtml(m, title){
+  var st = loadStats()[String(m)];
+  var rankKeys = (m === 4) ? ["1","2","3","4"] : ["1","2"];
+  var rankLabels = (m === 4) ? ["1位","2位","3位","4位"] : ["勝ち","負け"];
+  var rankTotal = 0;
+  rankKeys.forEach(function(r){ rankTotal += statsNum(st.ranks[r]); });
+  var html = '<div class="statsMode"><h3>'+title+'</h3>';
+  html += '<div class="statsRow"><span class="statsLabel">試合数</span>'+
+    '<span class="statsValue">'+(st.games ? st.games+"試合" : "-")+'</span></div>';
+  html += '<div class="statsRow"><span class="statsLabel">最高連勝</span>'+
+    '<span class="statsValue">'+(rankTotal ? st.bestStreak+"回" : "-")+'</span></div>';
+  html += '<div class="statsRow"><span class="statsLabel">全体の正答率</span>'+
+    '<span class="statsValue">'+pctText(st.answers.correct, st.answers.total)+
+    (st.answers.total
+      ? ' <span class="statsCount">（'+st.answers.correct+"/"+st.answers.total+"問）</span>"
+      : "")+'</span></div>';
+  html += '<div class="statsSubhead">最終順位</div><div class="statsGrid">';
+  rankKeys.forEach(function(r, idx){
+    var n = statsNum(st.ranks[r]);
+    html += '<div class="statsRow"><span class="statsLabel">'+rankLabels[idx]+'</span>'+
+      '<span class="statsValue">'+(rankTotal
+        ? pctText(n, rankTotal)+' <span class="statsCount">（'+n+"回）</span>"
+        : "-")+'</span></div>';
+  });
+  html += '</div><div class="statsSubhead">ジャンル別の正答率</div><div class="statsGrid">';
+  GENRES.forEach(function(g){
+    var gs = st.genres[g] || {correct:0, total:0};
+    html += '<div class="statsRow"><span class="statsLabel">'+g+'</span>'+
+      '<span class="statsValue">'+pctText(gs.correct, gs.total)+'</span></div>';
+  });
+  html += "</div></div>";
+  return html;
+}
+function openStats(){
+  $("statsList").innerHTML =
+    statsModeHtml(4, "4人対戦") + statsModeHtml(2, "1対1対戦");
+  show("statsScreen");
+  $("statsScreen").scrollTop = 0;
 }
 
 
@@ -1883,7 +2020,7 @@ function decoyChar(ch, type){
 
 /* 画面切替 */
 function show(id){
-  ["titleScreen","gameScreen","resultScreen"].forEach(function(s){
+  ["titleScreen","gameScreen","resultScreen","statsScreen"].forEach(function(s){
     $(s).classList.toggle("hidden", s!==id);
   });
 }
@@ -1979,6 +2116,7 @@ function startMatch(m){
   clearTimers();
   mode = m;
   matchOver = false;
+  matchRecorded = false;
   sdPlayers = null; sdLosersAll = []; pending = null;
   var profiles = (m === 4) ? CPU_PROFILES :
     [CPU_PROFILES[Math.floor(Math.random()*CPU_PROFILES.length)]];
@@ -2602,6 +2740,7 @@ function completeAnswer(i, isCorrect, info){
     result: sess.state,
     timeout: !!info.timeout
   };
+  if(i === 0) recordAnswerStats(cur.genre, isCorrect);
   if(i === 0){
     stopTimerSE();
     /* 自分の正誤表示中はウィンドウを閉じ、中央に大きく○×を出す */
@@ -2654,6 +2793,14 @@ function completeAnswer(i, isCorrect, info){
       }
     } else if(!cur.suddenDeath && dq && i === 0){
       matchEnd = {champion:-1, reason:"あなたが失格しました"};
+    } else if(!cur.suddenDeath && dq){
+      /* 失格者が3人になったら、残り1人の無条件の勝ちで即終了 */
+      var dqCount = players.filter(function(x){ return x.disqualified; }).length;
+      if(dqCount >= 3){
+        var survivor = -1;
+        players.forEach(function(x, idx){ if(!x.disqualified) survivor = idx; });
+        matchEnd = {champion:survivor, reason:"失格者が3人になりました"};
+      }
     }
   }
   tryAwardBonus();
@@ -2778,6 +2925,12 @@ function endQuestion(msg, cls){
   tryAwardBonus();
   if(cur.suddenDeath){
     pending = {type:"suddenNext"};
+  } else if(mode === 4 &&
+      players.filter(function(x){ return x.disqualified; }).length >= 3){
+    var survivorIdx = -1;
+    players.forEach(function(x, idx){ if(!x.disqualified) survivorIdx = idx; });
+    pending = {type:"finish", champion:survivorIdx,
+      reason:"失格者が3人になりました"};
   } else {
     var outcome = matchOutcome(players);
     if(outcome.type === "champion"){
@@ -2846,9 +2999,9 @@ function finishMatch(champion, reason, sdLosers){
     var rankLabel = "", rankCls = "";
     if(mode === 2){
       if(idx === 0){ rankLabel = "勝ち"; rankCls = " rankGold"; }
-    } else if(idx < 3){
-      rankLabel = (idx+1)+"位";
-      rankCls = [" rankGold", " rankSilver", " rankBronze"][idx];
+    } else if(r.rank <= 3){
+      rankLabel = r.rank+"位";
+      rankCls = [" rankGold", " rankSilver", " rankBronze"][r.rank-1];
     }
     var face = r.p.disqualified ? "×" : r.p.name.charAt(0);
     var life = (mode === 4)
@@ -2861,10 +3014,12 @@ function finishMatch(champion, reason, sdLosers){
       '<div class="resultName">'+esc(r.p.name)+'</div>'+
       '<div class="resultPt">'+r.p.score+'pt</div></div>';
   }).join("");
-  var b = loadBestAll();
-  b[String(mode)].games++;
-  if(champIdx === 0 && !players[0].disqualified) b[String(mode)].wins++;
-  saveBestAll(b);
+  /* 戦績の記録。自分が失格した場合は最下位（4位）・負けとして記録する */
+  var selfRank = 0;
+  ranked.forEach(function(r){ if(r.i === 0) selfRank = r.rank; });
+  if(mode === 4 && players[0].disqualified) selfRank = 4;
+  if(mode === 2) selfRank = (champIdx === 0) ? 1 : 2;
+  recordMatchStats(selfRank, champIdx === 0 && !players[0].disqualified);
   $("rematchBtn").textContent = mode === 4 ? "もう一度4人で対戦" : "もう一度1対1で対戦";
   show("resultScreen");
 }
@@ -2888,7 +3043,15 @@ function toTitle(){
 
 $("start4Btn").addEventListener("click", function(){ startMatch(4); });
 $("start2Btn").addEventListener("click", function(){ startMatch(2); });
-$("titleBuzzer").addEventListener("click", function(){ startMatch(4); });
+/* タイトルのボタンは押せるだけ。対戦は開始せず、早押しSEだけ鳴らす */
+$("titleBuzzer").addEventListener("click", function(){
+  this.blur();
+  ensureAudio(true);
+  decodeAllSE();
+  sndBuzz();
+});
+$("statsBtn").addEventListener("click", function(){ this.blur(); openStats(); });
+$("statsBackBtn").addEventListener("click", function(){ this.blur(); show("titleScreen"); });
 $("rematchBtn").addEventListener("click", function(){ startMatch(mode); });
 $("toTitleBtn").addEventListener("click", toTitle);
 /* 一時停止ウィンドウ。表示中もタイマーは止めず、ゲームは進行する */
@@ -2924,6 +3087,8 @@ $("pauseQuitNo").addEventListener("click", function(){
 });
 $("pauseQuitYes").addEventListener("click", function(){
   closePause();
+  /* 途中退出は失格とみなし、最下位・負けとして戦績に記録する */
+  if(!matchOver && players.length) recordMatchStats(mode === 4 ? 4 : 2, false);
   toTitle();
 });
 $("buzzBtn").addEventListener("click", function(){
@@ -2984,6 +3149,10 @@ $("policyOverlay").addEventListener("click", function(e){
 document.addEventListener("keydown", function(e){
   if(e.code === "Escape" && !$("policyOverlay").classList.contains("hidden")){
     closePolicy();
+    return;
+  }
+  if(e.code === "Escape" && !$("statsScreen").classList.contains("hidden")){
+    show("titleScreen");
     return;
   }
   if($("gameScreen").classList.contains("hidden")) return;
